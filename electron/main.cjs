@@ -84,12 +84,17 @@ function getAutoUpdater() {
 
       autoUpdater.on('download-progress', (progressObj) => {
         if (mainWindow && !mainWindow.isDestroyed()) {
+          const bps = progressObj.bytesPerSecond || 0;
+          const remaining = Math.max(0, (progressObj.total || 0) - (progressObj.transferred || 0));
+          const etaSeconds = bps > 0 ? Math.ceil(remaining / bps) : null;
           mainWindow.webContents.send('updater-status', {
             status: 'downloading',
             percent: Math.round(progressObj.percent || 0),
-            bytesPerSecond: progressObj.bytesPerSecond || 0,
+            bytesPerSecond: bps,
             transferred: progressObj.transferred || 0,
             total: progressObj.total || 0,
+            etaSeconds,
+            connections: 1,
           });
         }
       });
@@ -984,109 +989,207 @@ let isActivelyDownloadingUpdate = false;
 
 async function downloadReleaseAssetDirect(latestVersion) {
   const https = require('https');
+  const http = require('http');
   const fs = require('fs');
-  return new Promise((resolve, reject) => {
-    const tag = latestVersion ? (latestVersion.startsWith('v') ? latestVersion : 'v' + latestVersion) : 'latest';
-    const apiUrl = tag === 'latest'
-      ? `${GITHUB_API_BASE}/releases/latest`
-      : `${GITHUB_API_BASE}/releases/tags/${tag}`;
+  const keepAliveHttps = new https.Agent({ keepAlive: true, maxSockets: 16, keepAliveMsecs: 30000 });
+  const keepAliveHttp = new http.Agent({ keepAlive: true, maxSockets: 16, keepAliveMsecs: 30000 });
 
-    https.get(apiUrl, { headers: { 'User-Agent': 'ClueAI-Client' } }, (res) => {
+  const requestModule = (targetUrl) => (targetUrl.startsWith('https:') ? https : http);
+  const agentFor = (targetUrl) => (targetUrl.startsWith('https:') ? keepAliveHttps : keepAliveHttp);
+
+  const fetchJson = (url) => new Promise((resolve, reject) => {
+    requestModule(url).get(url, { agent: agentFor(url), headers: { 'User-Agent': 'ClueAI-Client' } }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.resume();
+        return fetchJson(res.headers.location).then(resolve, reject);
+      }
+      if (res.statusCode !== 200) {
+        res.resume();
+        return reject(new Error('GitHub API HTTP ' + res.statusCode));
+      }
       let raw = '';
       res.on('data', c => raw += c);
       res.on('end', () => {
+        try { resolve(JSON.parse(raw)); } catch (e) { reject(e); }
+      });
+    }).on('error', reject);
+  });
+
+  const resolveRedirectAndMeta = (url, hops = 0) => new Promise((resolve, reject) => {
+    if (hops > 8) return reject(new Error('Too many redirects'));
+    const req = requestModule(url).request(url, {
+      method: 'HEAD',
+      agent: agentFor(url),
+      headers: { 'User-Agent': 'ClueAI-Client' }
+    }, (res) => {
+      res.resume();
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        const nextUrl = new URL(res.headers.location, url).toString();
+        return resolveRedirectAndMeta(nextUrl, hops + 1).then(resolve, reject);
+      }
+      const total = parseInt(res.headers['content-length'] || '0', 10) || 0;
+      const acceptRanges = (res.headers['accept-ranges'] || '').toLowerCase().includes('bytes');
+      resolve({ finalUrl: url, total, acceptRanges });
+    });
+    req.on('error', () => resolve({ finalUrl: url, total: 0, acceptRanges: false }));
+    req.end();
+  });
+
+  const tag = latestVersion ? (latestVersion.startsWith('v') ? latestVersion : 'v' + latestVersion) : 'latest';
+  const apiUrl = tag === 'latest'
+    ? `${GITHUB_API_BASE}/releases/latest`
+    : `${GITHUB_API_BASE}/releases/tags/${tag}`;
+
+  try {
+    const release = await fetchJson(apiUrl);
+    if (!release || !release.assets || release.assets.length === 0) {
+      throw new Error('No binary release assets found for ' + tag);
+    }
+    const isWin = process.platform === 'win32';
+    const targetAsset = release.assets.find(a => isWin ? (a.name.toLowerCase().includes('v') && a.name.endsWith('.exe')) : (a.name.toLowerCase().includes('v') && a.name.endsWith('.dmg')))
+      || release.assets.find(a => isWin ? a.name.endsWith('.exe') : (a.name.endsWith('.dmg') || a.name.endsWith('.zip')));
+    if (!targetAsset) {
+      throw new Error('No executable installer asset in release ' + (release.tag_name || tag));
+    }
+
+    const destPath = path.join(app.getPath('temp'), targetAsset.name);
+    try { if (fs.existsSync(destPath)) fs.unlinkSync(destPath); } catch {}
+
+    const meta = await resolveRedirectAndMeta(targetAsset.browser_download_url);
+    const total = meta.total || targetAsset.size || 0;
+    const PARALLEL_STREAMS = (meta.acceptRanges && total > 2 * 1024 * 1024) ? 8 : 1;
+
+    let transferred = 0;
+    let lastTime = Date.now();
+    let lastTransferred = 0;
+    let smoothedBps = 0;
+
+    const emitProgress = (force = false) => {
+      const now = Date.now();
+      const dt = now - lastTime;
+      if (!force && dt < 150) return;
+      const instantBps = dt > 0 ? ((transferred - lastTransferred) / dt) * 1000 : smoothedBps;
+      smoothedBps = smoothedBps === 0 ? instantBps : (smoothedBps * 0.6 + instantBps * 0.4);
+      lastTime = now;
+      lastTransferred = transferred;
+      const bps = Math.max(0, Math.round(smoothedBps));
+      const percent = total > 0 ? Math.min(100, Math.round((transferred / total) * 100)) : 0;
+      const etaSeconds = (bps > 0 && total > 0) ? Math.max(0, Math.ceil((total - transferred) / bps)) : null;
+
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('updater-status', {
+          status: 'downloading',
+          percent,
+          bytesPerSecond: bps,
+          transferred,
+          total,
+          etaSeconds,
+          connections: PARALLEL_STREAMS
+        });
+      }
+    };
+
+    const progressTimer = setInterval(() => emitProgress(true), 150);
+
+    try {
+      if (PARALLEL_STREAMS > 1) {
+        const fd = await fs.promises.open(destPath, 'w');
         try {
-          const release = JSON.parse(raw);
-          if (!release || !release.assets || release.assets.length === 0) {
-            return reject(new Error('No binary release assets found for ' + tag));
-          }
-          const isWin = process.platform === 'win32';
-          // Prefer version-specific installer if available (e.g. ClueAI-v5.9.2.exe), otherwise any .exe / .dmg
-          const targetAsset = release.assets.find(a => isWin ? (a.name.toLowerCase().includes('v') && a.name.endsWith('.exe')) : (a.name.toLowerCase().includes('v') && a.name.endsWith('.dmg')))
-            || release.assets.find(a => isWin ? a.name.endsWith('.exe') : (a.name.endsWith('.dmg') || a.name.endsWith('.zip')));
-          if (!targetAsset) {
-            return reject(new Error('No executable installer asset in release ' + (release.tag_name || tag)));
-          }
+          await fd.truncate(total);
+          const chunkSize = Math.ceil(total / PARALLEL_STREAMS);
 
-          const destPath = path.join(app.getPath('temp'), targetAsset.name);
-          try {
-            if (fs.existsSync(destPath)) {
-              fs.unlinkSync(destPath);
-            }
-          } catch (e) { }
-          const fileStream = fs.createWriteStream(destPath);
-
-          const downloadFile = (url) => {
-            https.get(url, { headers: { 'User-Agent': 'ClueAI-Client' } }, (dlRes) => {
-              if (dlRes.statusCode >= 300 && dlRes.statusCode < 400 && dlRes.headers.location) {
-                return downloadFile(dlRes.headers.location);
-              }
-              if (dlRes.statusCode !== 200) {
-                return reject(new Error('Download HTTP status: ' + dlRes.statusCode));
-              }
-
-              const total = parseInt(dlRes.headers['content-length'] || '0', 10) || targetAsset.size || 0;
-              let transferred = 0;
-              let lastTime = Date.now();
-              let lastTransferred = 0;
-
-              dlRes.on('data', chunk => {
-                transferred += chunk.length;
-                const now = Date.now();
-                if (now - lastTime >= 200) {
-                  const bytesPerSec = Math.round(((transferred - lastTransferred) / (now - lastTime)) * 1000);
-                  lastTime = now;
-                  lastTransferred = transferred;
-                  const percent = total > 0 ? Math.min(100, Math.round((transferred / total) * 100)) : 0;
-                  if (mainWindow && !mainWindow.isDestroyed()) {
-                    mainWindow.webContents.send('updater-status', {
-                      status: 'downloading',
-                      percent,
-                      bytesPerSecond: bytesPerSec,
-                      transferred,
-                      total
-                    });
-                  }
+          const downloadRange = (start, end, retries = 3) => new Promise((resolve, reject) => {
+            let offset = start;
+            const attempt = (url, left) => {
+              const req = requestModule(url).get(url, {
+                agent: agentFor(url),
+                headers: {
+                  'User-Agent': 'ClueAI-Client',
+                  'Range': `bytes=${offset}-${end}`
                 }
-              });
-
-              dlRes.pipe(fileStream);
-
-              fileStream.on('finish', () => {
-                fileStream.close();
-                directDownloadedInstallerPath = destPath;
-                isActivelyDownloadingUpdate = false;
-                if (mainWindow && !mainWindow.isDestroyed()) {
-                  mainWindow.webContents.send('updater-status', {
-                    status: 'downloaded',
-                    version: release.tag_name || tag
-                  });
+              }, (res) => {
+                if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+                  res.resume();
+                  return attempt(new URL(res.headers.location, url).toString(), left);
                 }
-                resolve({ success: true, path: destPath });
-              });
+                if (res.statusCode !== 206 && res.statusCode !== 200) {
+                  res.resume();
+                  if (left > 0) return attempt(url, left - 1);
+                  return reject(new Error('Range HTTP status: ' + res.statusCode));
+                }
 
-              fileStream.on('error', err => {
-                isActivelyDownloadingUpdate = false;
-                fs.unlink(destPath, () => {});
+                let writeChain = Promise.resolve();
+                res.on('data', (buf) => {
+                  const writePos = offset;
+                  offset += buf.length;
+                  transferred += buf.length;
+                  writeChain = writeChain.then(() => fd.write(buf, 0, buf.length, writePos));
+                });
+                res.on('end', () => writeChain.then(resolve, reject));
+                res.on('error', (err) => {
+                  if (left > 0) return attempt(url, left - 1);
+                  reject(err);
+                });
+              });
+              req.on('error', (err) => {
+                if (left > 0) return attempt(url, left - 1);
                 reject(err);
               });
-            }).on('error', err => {
-              isActivelyDownloadingUpdate = false;
-              reject(err);
-            });
-          };
+            };
+            attempt(meta.finalUrl, retries);
+          });
 
-          downloadFile(targetAsset.browser_download_url);
-        } catch (parseErr) {
-          isActivelyDownloadingUpdate = false;
-          reject(parseErr);
+          const tasks = [];
+          for (let i = 0; i < PARALLEL_STREAMS; i++) {
+            const start = i * chunkSize;
+            const end = Math.min(total - 1, (i + 1) * chunkSize - 1);
+            if (start <= end) tasks.push(downloadRange(start, end));
+          }
+          await Promise.all(tasks);
+        } finally {
+          await fd.close();
         }
+      } else {
+        await new Promise((resolve, reject) => {
+          const fileStream = fs.createWriteStream(destPath, { highWaterMark: 1024 * 1024 });
+          const downloadSingle = (url) => {
+            requestModule(url).get(url, { agent: agentFor(url), headers: { 'User-Agent': 'ClueAI-Client' } }, (dlRes) => {
+              if (dlRes.statusCode >= 300 && dlRes.statusCode < 400 && dlRes.headers.location) {
+                dlRes.resume();
+                return downloadSingle(new URL(dlRes.headers.location, url).toString());
+              }
+              if (dlRes.statusCode !== 200) {
+                dlRes.resume();
+                return reject(new Error('Download HTTP status: ' + dlRes.statusCode));
+              }
+              dlRes.on('data', chunk => { transferred += chunk.length; });
+              dlRes.pipe(fileStream);
+              fileStream.on('finish', () => { fileStream.close(); resolve(); });
+              fileStream.on('error', err => { fs.unlink(destPath, () => {}); reject(err); });
+            }).on('error', reject);
+          };
+          downloadSingle(meta.finalUrl);
+        });
+      }
+    } finally {
+      clearInterval(progressTimer);
+      keepAliveHttps.destroy();
+      keepAliveHttp.destroy();
+    }
+
+    directDownloadedInstallerPath = destPath;
+    isActivelyDownloadingUpdate = false;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('updater-status', {
+        status: 'downloaded',
+        version: release.tag_name || tag
       });
-    }).on('error', err => {
-      isActivelyDownloadingUpdate = false;
-      reject(err);
-    });
-  });
+    }
+    return { success: true, path: destPath };
+  } catch (err) {
+    isActivelyDownloadingUpdate = false;
+    throw err;
+  }
 }
 
   // --- AUTO-UPDATER IPC HANDLERS ---
@@ -1133,22 +1236,24 @@ async function downloadReleaseAssetDirect(latestVersion) {
   ipcMain.handle('download-update', async (_event, targetVersion) => {
     isActivelyDownloadingUpdate = true;
     try {
+      await downloadReleaseAssetDirect(targetVersion);
+      return { success: true };
+    } catch (directErr) {
+      console.warn('Parallel multi-stream download fallback to autoUpdater:', directErr.message);
+    }
+    try {
       const updater = getAutoUpdater();
       if (updater) {
         await updater.downloadUpdate();
         return { success: true };
       }
     } catch (e) {
-      console.warn('autoUpdater.downloadUpdate fallback to direct asset stream:', e.message);
-    }
-    try {
-      await downloadReleaseAssetDirect(targetVersion);
-      return { success: true };
-    } catch (directErr) {
-      console.error('All update download methods failed:', directErr.message);
+      console.error('All update download methods failed:', e.message);
       isActivelyDownloadingUpdate = false;
-      return { error: directErr.message };
+      return { error: e.message };
     }
+    isActivelyDownloadingUpdate = false;
+    return { error: 'Update downloader unavailable' };
   });
 
   ipcMain.handle('quit-and-install-update', () => {

@@ -498,7 +498,7 @@ function App() {
   const [editingSessionName, setEditingSessionName] = useState('');
 
   // --- AUTO-UPDATER & NOTIFICATIONS STATE ---
-  const [appVersion, setAppVersion] = useState('6.0.0');
+  const [appVersion, setAppVersion] = useState('6.0.1');
   const [liveSpokenText, setLiveSpokenText] = useState<string>('');
   const liveSpokenTextRef = useRef<string>('');
   const [updatePhase, setUpdatePhase] = useState<'idle' | 'prep' | 'download' | 'install'>('idle');
@@ -508,7 +508,22 @@ function App() {
   const [sessionSearchTerm, setSessionSearchTerm] = useState('');
   const [updateStatus, setUpdateStatus] = useState<'idle' | 'checking' | 'available' | 'not-available' | 'downloading' | 'downloaded' | 'error'>('idle');
   const [updateInfo, setUpdateInfo] = useState<{ version?: string; releaseDate?: string; releaseNotes?: string | any[]; message?: string }>({});
-  const [downloadProgress, setDownloadProgress] = useState<{ percent: number; bytesPerSecond: number; transferred: number; total: number }>({ percent: 0, bytesPerSecond: 0, transferred: 0, total: 0 });
+  const [downloadProgress, setDownloadProgress] = useState<{
+    percent: number;
+    bytesPerSecond: number;
+    transferred: number;
+    total: number;
+    etaSeconds?: number | null;
+    connections?: number;
+  }>({ percent: 0, bytesPerSecond: 0, transferred: 0, total: 0, etaSeconds: null, connections: 1 });
+
+  const formatEta = (etaSeconds?: number | null) => {
+    if (etaSeconds == null || !Number.isFinite(etaSeconds) || etaSeconds < 0) return 'Calculating...';
+    if (etaSeconds === 0) return 'Finishing...';
+    const mins = Math.floor(etaSeconds / 60);
+    const secs = etaSeconds % 60;
+    return mins > 0 ? `${mins}m ${secs}s left` : `${secs}s left`;
+  };
   const [isInstallingUpdate, setIsInstallingUpdate] = useState(false);
   const isInstallingUpdateRef = useRef(false);
   isInstallingUpdateRef.current = isInstallingUpdate;
@@ -641,7 +656,7 @@ function App() {
           type: 'register_user',
           email: clean,
           user_name: localStorage.getItem('clueai_username') || 'ClueAI User',
-          app_version: '6.0.0'
+          app_version: '6.0.1'
         })
       }).catch(() => { });
     } catch { }
@@ -2403,7 +2418,7 @@ function App() {
             email: primaryEmail || allEmails[0],
             saved_emails: allEmails,
             user_name: localStorage.getItem('clueai_username') || 'ClueAI User',
-            app_version: '6.0.0'
+            app_version: '6.0.1'
           })
         }).catch(() => { });
       }
@@ -2437,22 +2452,33 @@ function App() {
         // Quietly marked as up to date; do not prompt or re-check
         setUpdateStatus('not-available');
       } else if (data.status === 'downloading') {
+        const bps = data.bytesPerSecond || 0;
+        const transferred = data.transferred || 0;
+        const total = data.total || 0;
+        const computedEta = data.etaSeconds !== undefined
+          ? data.etaSeconds
+          : (bps > 0 && total > 0 ? Math.max(0, Math.ceil((total - transferred) / bps)) : null);
         setDownloadProgress({
           percent: data.percent || 0,
-          bytesPerSecond: data.bytesPerSecond || 0,
-          transferred: data.transferred || 0,
-          total: data.total || 0,
+          bytesPerSecond: bps,
+          transferred,
+          total,
+          etaSeconds: computedEta,
+          connections: data.connections || 1,
         });
         if (isInstallingUpdateRef.current) {
           setUpdatePhase('download');
-          const mbTransferred = ((data.transferred || 0) / 1048576).toFixed(1);
-          const mbTotal = ((data.total || 0) / 1048576).toFixed(1);
-          const speed = ((data.bytesPerSecond || 0) / 1048576).toFixed(1);
-          setDownloadStageText(`Downloading package (${mbTransferred} MB / ${mbTotal} MB • ${speed} MB/s)`);
+          const mbTransferred = (transferred / 1048576).toFixed(1);
+          const mbTotal = (total / 1048576).toFixed(1);
+          const speed = bps >= 1048576
+            ? `${(bps / 1048576).toFixed(1)} MB/s`
+            : `${Math.round(bps / 1024)} KB/s`;
+          const etaLabel = formatEta(computedEta);
+          setDownloadStageText(`Downloading (${mbTransferred} / ${mbTotal} MB • ${speed} • ${etaLabel})`);
         }
       } else if (data.status === 'downloaded') {
         setUpdateInfo(prev => ({ ...prev, version: data.version, releaseNotes: data.releaseNotes || prev.releaseNotes }));
-        setDownloadProgress(prev => ({ ...prev, percent: 100 }));
+        setDownloadProgress(prev => ({ ...prev, percent: 100, etaSeconds: 0 }));
         setDownloadStageText("Download complete (100%) • Package verified");
         if (isInstallingUpdateRef.current) {
           triggerSeamlessInstallPhases();
@@ -4027,7 +4053,7 @@ function App() {
           </div>
         </div>
         <div class="brand-badges">
-          <span class="badge-version">V6.0.0</span>
+          <span class="badge-version">V6.0.1</span>
           <span class="badge-status">Export Verified</span>
         </div>
       </div>
@@ -5868,9 +5894,9 @@ function App() {
                       </div>
 
                       {/* Bottom Tier (Tier 2): Command Ribbon & Action Bar */}
-                      <div className="w-full px-5 py-2 flex items-center justify-between bg-white/[0.015]">
+                      <div className="w-full px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3 bg-white/[0.015]">
                         {/* Left: Electric Blue Update Button & Stealth Mode Toggle */}
-                        <div className="flex items-center gap-3 no-drag">
+                        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 no-drag">
                           {/* Always-Visible Electric Blue Update Button matching START INTERVIEW */}
                           <motion.button
                             whileHover={{ scale: 1.04, boxShadow: "0 0 25px rgba(6,182,212,0.6)" }}
@@ -5900,7 +5926,9 @@ function App() {
                             {updateStatus === 'downloading' ? (
                               <>
                                 <Loader2 size={13} className="animate-spin text-cyan-200" />
-                                <span>Downloading {downloadProgress.percent}%</span>
+                                <span>
+                                  {downloadProgress.percent}%{downloadProgress.etaSeconds != null ? ` • ${downloadProgress.etaSeconds}s` : ''}
+                                </span>
                               </>
                             ) : updateStatus === 'downloaded' ? (
                               <>
@@ -5953,13 +5981,13 @@ function App() {
                           </button>
                         </div>
 
-                        {/* Middle: Centered Storage Breakdown (Software & User Data with Break) */}
-                        <div className="flex items-center justify-center no-drag">
+                        {/* Middle: Centered Storage Breakdown (Responsive, Zero Overlap) */}
+                        <div className="flex items-center justify-center min-w-0 max-w-full order-last lg:order-none w-full lg:w-auto no-drag">
                           <motion.button
-                            whileHover={{ scale: 1.03 }}
-                            whileTap={{ scale: 0.97 }}
+                            whileHover={{ scale: 1.02 }}
+                            whileTap={{ scale: 0.98 }}
                             onClick={() => setShowStorageModal(true)}
-                            className={`flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${storageInfo.isFull
+                            className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer max-w-full overflow-hidden ${storageInfo.isFull
                                 ? 'bg-rose-500/25 border-rose-500 text-rose-300 animate-pulse shadow-[0_0_15px_rgba(244,63,94,0.4)]'
                                 : storageInfo.isFilling
                                   ? 'bg-amber-500/20 border-amber-500/50 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.3)]'
@@ -5967,24 +5995,24 @@ function App() {
                               }`}
                             title="Click to view software storage, user data breakdown, and manage disk space"
                           >
-                            <HardDrive size={13} className={storageInfo.isFull ? 'text-rose-400 animate-bounce' : storageInfo.isFilling ? 'text-amber-400' : 'text-cyan-400'} />
-                            <div className="flex items-center gap-2 font-medium">
+                            <HardDrive size={13} className={`shrink-0 ${storageInfo.isFull ? 'text-rose-400 animate-bounce' : storageInfo.isFilling ? 'text-amber-400' : 'text-cyan-400'}`} />
+                            <div className="flex items-center gap-1.5 sm:gap-2 font-medium whitespace-nowrap">
                               <div className="flex items-center gap-1">
-                                <span className="text-[10px] uppercase font-bold text-white/50 tracking-wider">Software:</span>
+                                <span className="text-[10px] uppercase font-bold text-white/50 tracking-wider">SW:</span>
                                 <span className="text-[11px] text-cyan-300 font-mono font-bold">{storageInfo.softwareStorageFormatted || '830 MB'}</span>
                               </div>
 
-                              <span className="h-3.5 w-px bg-white/20 mx-0.5 shrink-0" />
+                              <span className="h-3.5 w-px bg-white/20 shrink-0" />
 
                               <div className="flex items-center gap-1">
-                                <span className="text-[10px] uppercase font-bold text-white/50 tracking-wider">User Data:</span>
+                                <span className="text-[10px] uppercase font-bold text-white/50 tracking-wider">Data:</span>
                                 <span className="text-[11px] text-emerald-400 font-mono font-bold">{storageInfo.userDataStorageFormatted || '45 MB'}</span>
                               </div>
 
-                              <span className="h-3.5 w-px bg-white/20 mx-0.5 shrink-0" />
+                              <span className="h-3.5 w-px bg-white/20 shrink-0" />
 
                               <div className="flex items-center gap-1">
-                                <span className="text-[10px] uppercase font-bold text-white/50 tracking-wider">Disk Free:</span>
+                                <span className="text-[10px] uppercase font-bold text-white/50 tracking-wider">Free:</span>
                                 <span className={`text-[11px] font-mono font-bold ${storageInfo.isFull ? 'text-rose-400' : storageInfo.isFilling ? 'text-amber-300' : 'text-white/80'}`}>
                                   {storageInfo.freeStorageGB} GB
                                 </span>
@@ -5992,20 +6020,20 @@ function App() {
                             </div>
 
                             {storageInfo.isFilling && !storageInfo.isFull && (
-                              <span className="px-1.5 py-0.5 text-[9px] font-bold bg-amber-500/30 text-amber-200 border border-amber-400/40 rounded-full animate-pulse ml-1">
-                                {storageInfo.usedPercent}% Used
+                              <span className="px-1.5 py-0.5 text-[9px] font-bold bg-amber-500/30 text-amber-200 border border-amber-400/40 rounded-full animate-pulse shrink-0">
+                                {storageInfo.usedPercent}%
                               </span>
                             )}
                             {storageInfo.isFull && (
-                              <span className="px-1.5 py-0.5 text-[9px] font-black bg-rose-500/40 text-rose-200 border border-rose-400/50 rounded-full animate-pulse ml-1">
-                                100% FULL
+                              <span className="px-1.5 py-0.5 text-[9px] font-black bg-rose-500/40 text-rose-200 border border-rose-400/50 rounded-full animate-pulse shrink-0">
+                                FULL
                               </span>
                             )}
                           </motion.button>
                         </div>
 
                         {/* Right: Info, Settings & Primary START INTERVIEW CTA */}
-                        <div className="flex items-center gap-2.5 no-drag">
+                        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 no-drag">
 
                           <button
                             onClick={() => setShowInfo(!showInfo)}
@@ -6503,15 +6531,23 @@ function App() {
                                     />
                                   </div>
 
-                                  <div className="flex items-center justify-between text-[11px] text-white/60 font-mono">
+                                  <div className="flex items-center justify-between text-[11px] text-white/70 font-mono gap-2 flex-wrap">
                                     <span className="flex items-center gap-1.5">
                                       <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span>
-                                      Speed: {downloadProgress.bytesPerSecond > 1024 * 1024
+                                      {downloadProgress.bytesPerSecond > 1024 * 1024
                                         ? `${(downloadProgress.bytesPerSecond / (1024 * 1024)).toFixed(1)} MB/s`
                                         : `${Math.round(downloadProgress.bytesPerSecond / 1024)} KB/s`}
+                                      {(downloadProgress.connections || 1) > 1 && (
+                                        <span className="px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-[9px] font-bold">
+                                          {downloadProgress.connections}x Turbo
+                                        </span>
+                                      )}
+                                    </span>
+                                    <span className="text-cyan-300 font-bold">
+                                      {formatEta(downloadProgress.etaSeconds)}
                                     </span>
                                     <span>
-                                      {(downloadProgress.transferred / (1024 * 1024)).toFixed(1)} MB / {(downloadProgress.total / (1024 * 1024)).toFixed(1)} MB
+                                      {(downloadProgress.transferred / (1024 * 1024)).toFixed(1)} / {(downloadProgress.total / (1024 * 1024)).toFixed(1)} MB
                                     </span>
                                   </div>
                                 </div>
@@ -11296,7 +11332,7 @@ function App() {
                 </h2>
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/50 border border-cyan-500/30 text-cyan-300 font-mono text-xs font-semibold mb-6">
                   <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-                  Target Release: Version {updateInfo.version || '6.0.0'}
+                  Target Release: Version {updateInfo.version || '6.0.1'}
                 </div>
 
                 <div className="w-full space-y-4">
