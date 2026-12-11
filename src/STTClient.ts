@@ -151,8 +151,8 @@ export async function transcribeAudioChunk(audioData: Float32Array, contextText:
       formData.append('language', 'en'); 
       formData.append('temperature', '0.0');
       
-      // Verbatim interview prompt: Ensures full sentences (e.g. "tell me about yourself") are captured completely
-      let promptString = "Verbatim interview transcription. Capture full questions, technical discussion, and phrases accurately without truncating ending words.";
+      // Verbatim multi-speaker interview prompt: Captures both remote meeting interviewer & local speaker accurately
+      let promptString = "Verbatim technical interview transcription of both interviewer and candidate voices. Capture complete questions, code terms, frameworks, and sentences accurately without truncating words.";
       if (contextText && contextText.trim().length > 0 && contextText.length < 250) {
         // Only use context if it's a specific, targeted short snippet
         promptString = contextText.trim().slice(0, 120);

@@ -498,7 +498,7 @@ function App() {
   const [editingSessionName, setEditingSessionName] = useState('');
 
   // --- AUTO-UPDATER & NOTIFICATIONS STATE ---
-  const [appVersion, setAppVersion] = useState('6.0.2');
+  const [appVersion, setAppVersion] = useState('6.0.3');
   const [liveSpokenText, setLiveSpokenText] = useState<string>('');
   const liveSpokenTextRef = useRef<string>('');
   const [updatePhase, setUpdatePhase] = useState<'idle' | 'prep' | 'download' | 'install'>('idle');
@@ -656,7 +656,7 @@ function App() {
           type: 'register_user',
           email: clean,
           user_name: localStorage.getItem('clueai_username') || 'ClueAI User',
-          app_version: '6.0.2'
+          app_version: '6.0.3'
         })
       }).catch(() => { });
     } catch { }
@@ -1073,6 +1073,7 @@ function App() {
   readWordIndexRef.current = readWordIndex;
   const readWordProgressRef = useRef(0);
   readWordProgressRef.current = readWordIndex;
+  const voiceScrollTargetTopRef = useRef<number | null>(null);
 
 
   const [username, setUsername] = useState(() => {
@@ -2418,7 +2419,7 @@ function App() {
             email: primaryEmail || allEmails[0],
             saved_emails: allEmails,
             user_name: localStorage.getItem('clueai_username') || 'ClueAI User',
-            app_version: '6.0.2'
+            app_version: '6.0.3'
           })
         }).catch(() => { });
       }
@@ -3154,7 +3155,7 @@ function App() {
           const desktopSource = audioCtx.createMediaStreamSource(desktopStream);
           // Boost meeting loopback audio so remote interviewer/participant voices in Zoom, Teams, Meet are crystal clear
           const desktopGain = audioCtx.createGain();
-          desktopGain.gain.value = 1.35;
+          desktopGain.gain.value = 1.45;
           desktopSource.connect(desktopGain);
           desktopGain.connect(mixer);
         } catch (errConnectDesktop) {
@@ -3165,7 +3166,7 @@ function App() {
         try {
           const micSource = audioCtx.createMediaStreamSource(micStream);
           const micGain = audioCtx.createGain();
-          micGain.gain.value = 2.0; // Boost microphone capture so quiet speech is heard clearly
+          micGain.gain.value = 1.85; // Balanced mic boost without clipping when mixed with meeting audio
           micSource.connect(micGain);
           micGain.connect(mixer);
         } catch (errConnectMic) {
@@ -3173,7 +3174,20 @@ function App() {
         }
       }
 
-      const processor = audioCtx.createScriptProcessor(4096, 1, 1);
+      // Clean vocal conditioning: 85Hz high-pass removes AC/fan rumble; DynamicsCompressor prevents clipping when meeting + mic overlap
+      const highPass = audioCtx.createBiquadFilter();
+      highPass.type = 'highpass';
+      highPass.frequency.value = 85;
+      highPass.Q.value = 0.7;
+
+      const compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.value = -14;
+      compressor.knee.value = 12;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.003;
+      compressor.release.value = 0.15;
+
+      const processor = audioCtx.createScriptProcessor(2048, 1, 1);
       processorRef.current = processor;
 
       const inputSampleRate = audioCtx.sampleRate || 16000;
@@ -3236,7 +3250,9 @@ function App() {
         }
       };
 
-      mixer.connect(processor);
+      mixer.connect(highPass);
+      highPass.connect(compressor);
+      compressor.connect(processor);
       const silencer = audioCtx.createGain();
       silencer.gain.value = 0.0001;
       processor.connect(silencer);
@@ -3300,7 +3316,7 @@ function App() {
     if (isProcessingRef.current) return;
 
     const isVoiceScrollMode = Boolean(isAiFullscreenRef.current && isVoiceScrollRef.current);
-    const minSamples = isVoiceScrollMode ? (16000 * 0.35) : (16000 * 0.8);
+    const minSamples = isVoiceScrollMode ? (16000 * 0.35) : (16000 * 0.5);
     if (totalAudioSamplesRef.current < minSamples) {
       return;
     }
@@ -3341,8 +3357,8 @@ function App() {
 
       if (!isVoiceActive) {
         silenceFramesRef.current += 1;
-        // Require at least 2.0s (4 frames of 500ms) of continuous silence before committing sentence
-        if (silenceFramesRef.current >= 4 && totalAudioSamplesRef.current > 0) {
+        // Require 1.5s (3 frames of 500ms) of continuous silence before committing sentence
+        if (silenceFramesRef.current >= 3 && totalAudioSamplesRef.current > 0) {
           logEvent("Silence detected. Committing sentence and flushing STT buffer.");
 
           if (!isVoiceScrollMode && interimTranscriptRef.current) {
@@ -3382,7 +3398,15 @@ function App() {
         const promptSnippet = upcomingWords.slice(0, 8).join(' ');
 
         const spokenChunk = await transcribeAudioChunk(currentAudio, promptSnippet);
-        clearAudioBuffer(); // Keep buffer short (~350ms) for real-time responsiveness
+        // Preserve 120ms overlap tail so words spoken across chunk boundaries are never clipped
+        const overlapSamples = Math.min(currentAudio.length, 1920);
+        if (overlapSamples > 0) {
+          const tail = currentAudio.slice(currentAudio.length - overlapSamples);
+          audioChunksRef.current = [tail];
+          totalAudioSamplesRef.current = tail.length;
+        } else {
+          clearAudioBuffer();
+        }
 
         if (spokenChunk && !spokenChunk.startsWith('ERR:') && spokenChunk.trim().length > 0) {
           const cleanSpoken = spokenChunk.trim();
@@ -3392,7 +3416,8 @@ function App() {
           const spokenWords = cleanSpoken.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
           if (spokenWords.length > 0 && allWords.length > 0) {
             let newWordIdx = curWordIdx;
-            const lookaheadMax = Math.min(allWords.length, curWordIdx + 10);
+            const lookaheadMax = Math.min(allWords.length, curWordIdx + 12);
+            const stopWords = new Set(['a', 'an', 'the', 'is', 'are', 'to', 'of', 'in', 'on', 'and', 'or', 'it', 'we', 'i']);
 
             const isMatch = (target: string, spoken: string) => {
               if (!target || !spoken) return false;
@@ -3405,13 +3430,18 @@ function App() {
               return false;
             };
 
-            for (let i = curWordIdx; i < lookaheadMax; i++) {
-              for (let s = 0; s < spokenWords.length; s++) {
-                if (isMatch(allWords[i], spokenWords[s])) {
+            let searchStart = curWordIdx;
+            for (let s = 0; s < spokenWords.length; s++) {
+              const sw = spokenWords[s];
+              if (stopWords.has(sw) && spokenWords.length > 1) continue;
+              for (let i = searchStart; i < Math.min(allWords.length, searchStart + 10); i++) {
+                if (isMatch(allWords[i], sw)) {
                   newWordIdx = Math.max(newWordIdx, i + 1);
+                  searchStart = i + 1;
                   break;
                 }
               }
+              if (searchStart >= lookaheadMax) break;
             }
 
             if (newWordIdx > curWordIdx) {
@@ -3421,8 +3451,13 @@ function App() {
               readWordProgressRef.current = boundedIdx;
 
               const el = document.getElementById(`teleprompter-word-${boundedIdx}`);
-              if (el) {
-                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              const container = aiAnswerScrollRef.current;
+              if (el && container) {
+                const elRect = el.getBoundingClientRect();
+                const containerRect = container.getBoundingClientRect();
+                const relativeTop = (elRect.top - containerRect.top) + container.scrollTop;
+                const desiredTop = Math.max(0, relativeTop - container.clientHeight * 0.38);
+                voiceScrollTargetTopRef.current = desiredTop;
               }
             }
           }
@@ -3454,7 +3489,8 @@ function App() {
 
       const currentSessionId = listeningSessionIdRef.current;
       const sttStart = Date.now();
-      let text = await transcribeAudioChunk(currentAudio);
+      const recentContext = finalizedTranscriptRef.current.trim().slice(-120);
+      let text = await transcribeAudioChunk(currentAudio, recentContext);
       const latency = Date.now() - sttStart;
 
       // If the user clicked Next Question or Clear while we were awaiting STT, discard the stale result
@@ -4055,7 +4091,7 @@ function App() {
           </div>
         </div>
         <div class="brand-badges">
-          <span class="badge-version">V6.0.2</span>
+          <span class="badge-version">V6.0.3</span>
           <span class="badge-status">Export Verified</span>
         </div>
       </div>
@@ -4717,30 +4753,29 @@ function App() {
 
       if (isAiFullscreen && aiAnswerScrollRef.current) {
         if (isVoiceScrollRef.current) {
-          // "Voice-Gated Delta Scrolling" (100% Offline & Non-AI)
-          // Hover-to-Pause / Wheel Override: if mouse wheel or hover is active, pause immediately
           const isPausedManually = isHoveringAnswerRef.current || isWheelOverridingRef.current;
+          const container = aiAnswerScrollRef.current;
 
-          // Speed mapping: 1x=20px/s, 2x=35px/s (standard reading pace), 3x=55px/s, 4x=80px/s, 5x=110px/s
-          const speedTable = [20, 20, 35, 55, 80, 110];
-          const targetVelocity = (!isPausedManually && isSpeakingRef.current)
-            ? (speedTable[voiceScrollSpeedRef.current] || 35)
-            : 0;
-
-          // Physics-based smooth acceleration & gentle deceleration to stop
-          // When speaking starts: accelerate quickly to reading speed
-          // When user pauses or takes a breath: gently decelerate to a stop
-          const rate = targetVelocity > voiceVelocityRef.current ? 7.5 : 4.5;
-          const blend = 1 - Math.exp(-rate * (delta / 1000));
-          voiceVelocityRef.current += (targetVelocity - voiceVelocityRef.current) * blend;
-
-          if (Math.abs(voiceVelocityRef.current) < 0.2) {
-            voiceVelocityRef.current = 0;
-          }
-
-          if (voiceVelocityRef.current > 0) {
-            const scrollPx = (voiceVelocityRef.current * delta) / 1000;
-            aiAnswerScrollRef.current.scrollBy(0, scrollPx);
+          if (!isPausedManually) {
+            if (voiceScrollTargetTopRef.current !== null) {
+              const diff = voiceScrollTargetTopRef.current - container.scrollTop;
+              if (Math.abs(diff) > 0.5) {
+                const glide = 1 - Math.exp(-9.0 * (delta / 1000));
+                container.scrollTop += diff * glide;
+              } else {
+                container.scrollTop = voiceScrollTargetTopRef.current;
+                voiceScrollTargetTopRef.current = null;
+              }
+            } else if (isSpeakingRef.current) {
+              // Gentle micro-pace between STT word locks while user is actively speaking
+              const speedTable = [18, 18, 28, 42, 60, 82];
+              const targetVelocity = speedTable[voiceScrollSpeedRef.current] || 28;
+              const blend = 1 - Math.exp(-7.5 * (delta / 1000));
+              voiceVelocityRef.current += (targetVelocity - voiceVelocityRef.current) * blend;
+              container.scrollBy(0, (voiceVelocityRef.current * delta) / 1000);
+            } else {
+              voiceVelocityRef.current = 0;
+            }
           }
         } else if (scrollSpeed > 0) {
           // Constant Auto-Scroll
@@ -5146,15 +5181,15 @@ function App() {
         className={`absolute inset-0 flex flex-col items-center ${stealthMode && !isAiFullscreen ? 'pointer-events-none click-through-bg' : 'pointer-events-auto'} font-sans select-none animate-in fade-in duration-150 fill-mode-both ${isAiFullscreen ? 'p-4' : ''}`}
         style={{ transition: 'none' }}
       >
-        <AnimatePresence>
+        <AnimatePresence mode="wait">
           {isAiFullscreen ? (
             <motion.div
               key="ai-fullscreen-panel"
-              initial={{ opacity: 0, scale: 0.98, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.98, y: -8 }}
-              transition={{ duration: 0.16, ease: "easeOut" }}
-              className="flex flex-col w-full h-full gap-4 items-center pointer-events-auto z-50"
+              initial={{ opacity: 0, scale: 0.97, y: 8, filter: 'blur(6px)' }}
+              animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, scale: 0.97, y: -6, filter: 'blur(6px)' }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="flex flex-col w-full h-full gap-4 items-center pointer-events-auto z-50 modal-gpu-card"
             >
               {/* Top Bar Panel */}
               <div
@@ -5495,7 +5530,7 @@ function App() {
 
               {/* AI Answer Content Panel */}
               <div
-                className={`border border-white/15 shrink-0 drag-area pointer-events-auto shadow-2xl mt-1 mb-4 transition-all duration-150 ${isAnswerMinimized ? 'flex p-3 bg-[#09090b]/90 backdrop-blur-md cursor-grab active:cursor-grabbing group overflow-hidden rounded-2xl' : 'flex flex-col overflow-hidden w-full max-w-[940px] max-h-[75vh] relative rounded-2xl shadow-[0_30px_70px_rgba(0,0,0,0.95)]'}`}
+                className={`border border-white/15 shrink-0 drag-area pointer-events-auto shadow-2xl mt-1 mb-4 modal-gpu-card ${isAnswerMinimized ? 'flex p-3 bg-[#09090b]/90 backdrop-blur-md cursor-grab active:cursor-grabbing group overflow-hidden rounded-2xl' : 'flex flex-col overflow-hidden w-full max-w-[940px] max-h-[75vh] relative rounded-2xl shadow-[0_30px_70px_rgba(0,0,0,0.95)]'}`}
                 style={{
                   backgroundColor: isAnswerMinimized ? undefined : (altColor ? 'rgba(255, 255, 255, 0.96)' : 'rgba(10, 11, 16, 0.98)'),
                   backdropFilter: (isAnswerMinimized || opacity < 0.05) ? "none" : `blur(${opacity * 30}px)`,
@@ -5780,11 +5815,11 @@ function App() {
           ) : (
             <motion.div
               key="main-screen-container"
-              initial={{ opacity: 0, scale: 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.97 }}
-              transition={{ duration: 0.2 }}
-              className={`flex flex-col w-full h-full overflow-hidden ${stealthMode && isRecording && !isAiFullscreen && !showSettings && !showInfo && !showVirtualKeyboard && !showPreviousQuestions && !showUpdateModal && !showFeedbackModal && !showStorageModal && !showDeleteUserDataConfirm && !showOtpModal && !showExportModal && !showOnboardingModal ? 'pointer-events-none' : 'pointer-events-auto'} rounded-3xl p-4 ${isRecording ? 'bg-transparent' : 'bg-[#09090b]'}`}
+              initial={{ opacity: 0, scale: 0.97, filter: 'blur(6px)' }}
+              animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, scale: 0.97, filter: 'blur(6px)' }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className={`flex flex-col w-full h-full overflow-hidden modal-gpu-card ${stealthMode && isRecording && !isAiFullscreen && !showSettings && !showInfo && !showVirtualKeyboard && !showPreviousQuestions && !showUpdateModal && !showFeedbackModal && !showStorageModal && !showDeleteUserDataConfirm && !showOtpModal && !showExportModal && !showOnboardingModal ? 'pointer-events-none' : 'pointer-events-auto'} rounded-3xl p-4 ${isRecording ? 'bg-transparent' : 'bg-[#09090b]'}`}
             >
               <datalist id="saved-emails">
                 {localStorage.getItem('clueai_saved_email') && <option value={localStorage.getItem('clueai_saved_email')!} />}
@@ -11334,7 +11369,7 @@ function App() {
                 </h2>
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/50 border border-cyan-500/30 text-cyan-300 font-mono text-xs font-semibold mb-6">
                   <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-                  Target Release: Version {updateInfo.version || '6.0.2'}
+                  Target Release: Version {updateInfo.version || '6.0.3'}
                 </div>
 
                 <div className="w-full space-y-4">
