@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/HelloWorld-Farhan/ClueAi-Web"><img src="https://img.shields.io/badge/Official_Website-ClueAi--Web-00E85D?style=for-the-badge&logo=cloudflare&logoColor=black"/></a>
-  <img src="https://img.shields.io/badge/Version-v5.9.9-blue?style=for-the-badge"/>
+  <img src="https://img.shields.io/badge/Version-v6.0.0-blue?style=for-the-badge"/>
   <img src="https://img.shields.io/badge/Electron-31.7.7-191970?style=for-the-badge&logo=Electron&logoColor=white"/>
   <img src="https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB"/>
   <img src="https://img.shields.io/badge/TypeScript-6.0-007ACC?style=for-the-badge&logo=typescript&logoColor=white"/>
@@ -24,7 +24,7 @@
 
 ---
 
-## ⚡ 1-Line Terminal Quick Launch (Release v5.9.9)
+## ⚡ 1-Line Terminal Quick Launch (Release v6.0.0)
 
 ### 🪟 Windows (10 & 11 x64)
 
@@ -54,7 +54,7 @@
 
 - **Terminal AppImage**:
   ```bash
-  curl -fsSL https://github.com/HelloWorld-Farhan/ClueAI/releases/latest/download/ClueAI-5.9.9-linux.AppImage -o ClueAI.AppImage && chmod +x ClueAI.AppImage && ./ClueAI.AppImage
+  curl -fsSL https://github.com/HelloWorld-Farhan/ClueAI/releases/latest/download/ClueAI-6.0.0-linux.AppImage -o ClueAI.AppImage && chmod +x ClueAI.AppImage && ./ClueAI.AppImage
   ```
 
 ---
@@ -78,7 +78,7 @@ Inspired by the celestial arc and ambient zeitgeist design language of the offic
 | 💻 **Integrated Code Sandbox** | In-app Python 3 and TypeScript sandbox runner for instant test case verification and LeetCode problem solving. |
 | 📸 **Vision AI Snipping Tool** | Drag-to-snip any diagram, problem statement, or IDE terminal with automated OCR parsing and solution breakdown. |
 | 📄 **Dual-Resume Context Engine** | Dual-resume priority matching. The AI emphasizes primary experience while utilizing secondary resumes as context. |
-| 🔄 **Dual-Stage Silent Updater** | Seamless in-app v5.9.9 auto-updating with zero terminal flashes, dual progress tracking, and crash-free restart. |
+| 🔄 **Dual-Stage Silent Updater** | Seamless in-app v6.0.0 auto-updating with zero terminal flashes, dual progress tracking, and crash-free restart. |
 | 📬 **Multi-Inbox Cloud Broadcast** | Connected to Google Apps Script cloud webhook for instant user notifications and feedback delivery. |
 | 🗄️ **Local Session History & PDF** | Complete local interview transcript logging with one-click exportable HTML & PDF summaries. |
 
