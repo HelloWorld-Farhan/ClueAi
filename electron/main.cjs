@@ -1,6 +1,11 @@
 const { app, BrowserWindow, ipcMain, desktopCapturer, session, screen, globalShortcut } = require('electron');
 const path = require('path');
 
+const GITHUB_OWNER = 'HelloWorld-Farhan';
+const GITHUB_REPO = 'ClueAi';
+const GITHUB_API_BASE = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}`;
+const DEV_SERVER_URL = process.env.CLUEAI_DEV_URL || 'http://localhost:5173';
+
 // 1. Ultra-fast single instance guard: exit immediately in <2ms if another instance exists
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
@@ -12,15 +17,16 @@ process.on('uncaughtException', (err) => {
   console.error('ClueAI uncaught exception:', err);
 });
 
-// 2. High-performance Chromium & V8 launch optimization flags
+// 2. High-performance & high-refresh-rate Chromium/V8 flags (60Hz-240Hz+)
+app.commandLine.appendSwitch('high-dpi-support', '1');
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('disable-background-timer-throttling');
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+app.commandLine.appendSwitch('enable-zero-copy');
+app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('enable-fast-unload');
+app.commandLine.appendSwitch('v8-cache-options', 'code');
 if (process.platform === 'win32') {
-  app.commandLine.appendSwitch('high-dpi-support', '1');
-  app.commandLine.appendSwitch('disable-renderer-backgrounding');
-  app.commandLine.appendSwitch('disable-background-timer-throttling');
-  app.commandLine.appendSwitch('enable-gpu-rasterization');
-  app.commandLine.appendSwitch('enable-zero-copy');
-  app.commandLine.appendSwitch('enable-fast-unload');
-  app.commandLine.appendSwitch('v8-cache-options', 'code');
   app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion,SpareRendererForSitePerProcess');
 }
 
@@ -42,8 +48,8 @@ function getAutoUpdater() {
       try {
         autoUpdater.setFeedURL({
           provider: 'github',
-          owner: 'HelloWorld-Farhan',
-          repo: 'ClueAi',
+          owner: GITHUB_OWNER,
+          repo: GITHUB_REPO,
           releaseType: 'release'
         });
       } catch (feedErr) {
@@ -708,6 +714,10 @@ function createWindow() {
 
     if (dragInterval) clearInterval(dragInterval);
     const dragStartTime = Date.now();
+    const displayHz = Math.max(60, Math.min(240, screen.getDisplayNearestPoint(cursorPos).displayFrequency || 60));
+    const frameIntervalMs = Math.max(4, Math.floor(1000 / displayHz));
+    let lastX = cursorPos.x;
+    let lastY = cursorPos.y;
 
     dragInterval = setInterval(() => {
       // Safety auto-abort after 12s if stop-drag was missed, or if window destroyed
@@ -717,13 +727,16 @@ function createWindow() {
         return;
       }
       const currentCursor = screen.getCursorScreenPoint();
+      if (currentCursor.x === lastX && currentCursor.y === lastY) return;
+      lastX = currentCursor.x;
+      lastY = currentCursor.y;
       mainWindow.setBounds({
         x: currentCursor.x - dragOffset.x,
         y: currentCursor.y - dragOffset.y,
         width: dragSize.width,
         height: dragSize.height
       });
-    }, 16); // ~60fps cap
+    }, frameIntervalMs); // Adaptive to display refresh rate (60Hz-240Hz+)
   });
 
   ipcMain.on('stop-drag', () => {
@@ -975,8 +988,8 @@ async function downloadReleaseAssetDirect(latestVersion) {
   return new Promise((resolve, reject) => {
     const tag = latestVersion ? (latestVersion.startsWith('v') ? latestVersion : 'v' + latestVersion) : 'latest';
     const apiUrl = tag === 'latest'
-      ? 'https://api.github.com/repos/HelloWorld-Farhan/ClueAi/releases/latest'
-      : `https://api.github.com/repos/HelloWorld-Farhan/ClueAi/releases/tags/${tag}`;
+      ? `${GITHUB_API_BASE}/releases/latest`
+      : `${GITHUB_API_BASE}/releases/tags/${tag}`;
 
     https.get(apiUrl, { headers: { 'User-Agent': 'ClueAI-Client' } }, (res) => {
       let raw = '';
@@ -1090,7 +1103,7 @@ async function downloadReleaseAssetDirect(latestVersion) {
     // Fallback directly to GitHub release metadata
     return new Promise((resolve) => {
       const https = require('https');
-      https.get('https://api.github.com/repos/HelloWorld-Farhan/ClueAi/releases/latest', { headers: { 'User-Agent': 'ClueAI-Client' } }, (res) => {
+      https.get(`${GITHUB_API_BASE}/releases/latest`, { headers: { 'User-Agent': 'ClueAI-Client' } }, (res) => {
         let raw = '';
         res.on('data', c => raw += c);
         res.on('end', () => {
@@ -1616,7 +1629,7 @@ async function downloadReleaseAssetDirect(latestVersion) {
   if (app.isPackaged) {
     mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
   } else {
-    mainWindow.loadURL('http://localhost:5173');
+    mainWindow.loadURL(DEV_SERVER_URL);
   }
 }
 

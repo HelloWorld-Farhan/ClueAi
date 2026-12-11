@@ -1,16 +1,22 @@
 import { useEffect, useState, useRef, useMemo, useCallback } from 'react';
 import { Sparkles, Play, Square, Mic, Upload, Cpu, FileText, Pause, Settings, LayoutPanelTop, Trash2, X, Minus, Loader2, Maximize, MoreVertical, Download, Plus, Move, Eye, EyeOff, ChevronDown, ChevronUp, ChevronRight, Save, Crop, CheckCircle2, XCircle, AlertTriangle, Info, Edit2, Layout, ZoomIn, ZoomOut, Key, RefreshCcw, RefreshCw, ArrowDown, User, Clock, Keyboard, ClipboardPaste, Copy, Shield, ShieldAlert, ShieldCheck, Code2, BookOpen, Columns, Minimize2, HardDrive, MessageSquareShare, Image as ImageIcon, Send, Mail, FileCode } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { initAIClient, getInterviewAnswer, switchProvider } from './AIClient';
 import type { TimedApiKey } from './AIClient';
 import { initSTT, transcribeAudioChunk, setSTTApiKey } from './STTClient';
+import {
+  GOOGLE_SCRIPT_URL,
+  GITHUB_RELEASES_LATEST,
+  PORTFOLIO_URL,
+  CDN_LOGO_URL,
+  AI_ENDPOINTS,
+  PROVIDER_CONSOLE_URLS,
+} from './config';
 // @ts-ignore
 const { ipcRenderer, shell, clipboard } = window.require('electron');
 import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
-
-const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyWqhztb7GbVlghFBJeusoJ-YcYx-9WPsADg9JbUXTOY-QKTpjR1ivKNyJP3iJ3wzpgKw/exec';
 
 
 
@@ -188,7 +194,7 @@ type KeyValidationState = 'idle' | 'validating' | 'valid' | 'invalid' | 'duplica
 const validateClaudeKey = async (key: string): Promise<boolean> => {
   if (!key.trim()) return false;
   try {
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
+    const response = await fetch(AI_ENDPOINTS.anthropicMessages, {
       method: 'POST',
       headers: {
         'x-api-key': key.trim(),
@@ -220,7 +226,7 @@ const validateChatgptKey = async (key: string): Promise<boolean> => {
 const validateDeepseekKey = async (key: string): Promise<{ valid: boolean, balance: string }> => {
   if (!key.trim()) return { valid: false, balance: '' };
   try {
-    const response = await fetch('https://api.deepseek.com/user/balance', {
+    const response = await fetch(AI_ENDPOINTS.deepseekBalance, {
       method: 'GET',
       headers: {
         'Accept': 'application/json',
@@ -247,7 +253,7 @@ const CustomSelect = ({ value, onChange, options, className, icon, listClassName
   const selectedOption = options.find((o: any) => o.value === value) || options[0];
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <div className={`relative ${className || ''}`}>
         {isOpen && (
           <div
@@ -291,7 +297,7 @@ const CustomSelect = ({ value, onChange, options, className, icon, listClassName
         )}
 
       </div>
-    </>
+    </MotionConfig>
   );
 };
 
@@ -2343,7 +2349,7 @@ function App() {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 3500);
 
-    fetch('https://api.github.com/repos/HelloWorld-Farhan/ClueAi/releases/latest', { cache: 'no-store', signal: controller.signal })
+    fetch(GITHUB_RELEASES_LATEST, { cache: 'no-store', signal: controller.signal })
       .then(r => r.json())
       .then(d => {
         clearTimeout(timeoutId);
@@ -3802,7 +3808,7 @@ function App() {
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23080b14'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%2300f2fe'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='4.5' fill='none' stroke='%2338bdf8' stroke-width='1.5' transform='rotate(30 16 16)'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='4.5' fill='none' stroke='%23818cf8' stroke-width='1.5' transform='rotate(-30 16 16)'/%3E%3C/svg%3E">
   <link rel="shortcut icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23080b14'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%2300f2fe'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='4.5' fill='none' stroke='%2338bdf8' stroke-width='1.5' transform='rotate(30 16 16)'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='4.5' fill='none' stroke='%23818cf8' stroke-width='1.5' transform='rotate(-30 16 16)'/%3E%3C/svg%3E">
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23080b14'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%2300f2fe'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='4.5' fill='none' stroke='%2338bdf8' stroke-width='1.5' transform='rotate(30 16 16)'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='4.5' fill='none' stroke='%23818cf8' stroke-width='1.5' transform='rotate(-30 16 16)'/%3E%3C/svg%3E">
-  <link rel="icon" type="image/png" href="https://cdn.jsdelivr.net/gh/HelloWorld-Farhan/ClueAi@main/public/logo.png">
+  <link rel="icon" type="image/png" href="${CDN_LOGO_URL}">
   <style>
     :root {
       --bg: #070913;
@@ -4013,7 +4019,7 @@ function App() {
       <div class="brand-bar">
         <div class="brand-identity">
           <div class="brand-logo">
-            <img src="https://cdn.jsdelivr.net/gh/HelloWorld-Farhan/ClueAi@main/public/logo.png" onerror="this.style.display='none'" alt="Clue AI" />
+            <img src="${CDN_LOGO_URL}" onerror="this.style.display='none'" alt="Clue AI" />
           </div>
           <div class="brand-text">
             <span class="brand-name">Clue<span>AI</span></span>
@@ -4064,7 +4070,7 @@ function App() {
     `).join('')}
 
     <div class="footer">
-      Generated by <b>Clue AI</b> • Interview Intelligence System • Created by <a href="https://farhan-khalid-portfolio.vercel.app/" target="_blank" rel="noopener">Farhan Khalid</a>
+      Generated by <b>Clue AI</b> • Interview Intelligence System • Created by <a href="${PORTFOLIO_URL}" target="_blank" rel="noopener">Farhan Khalid</a>
     </div>
   </div>
 </body>
@@ -5106,7 +5112,7 @@ function App() {
   }), [groqKeys, preferredCodeLanguage, transcript, currentSnapshots, altColor]);
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
 
       <div
         className={`absolute inset-0 flex flex-col items-center ${stealthMode && !isAiFullscreen ? 'pointer-events-none click-through-bg' : 'pointer-events-auto'} font-sans select-none animate-in fade-in duration-150 fill-mode-both ${isAiFullscreen ? 'p-4' : ''}`}
@@ -6038,11 +6044,11 @@ function App() {
                       className="fixed inset-0 z-[300] bg-black/45 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 overflow-hidden pointer-events-auto"
                     >
                       <motion.div
-                        initial={{ opacity: 0, scale: 0.94, y: 15 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.94, y: 15 }}
-                        transition={{ type: "spring", stiffness: 380, damping: 28 }}
-                        className="w-full max-w-4xl max-h-[92vh] h-full bg-[#0a0b12]/95 backdrop-blur-3xl border border-cyan-500/30 rounded-2xl shadow-[0_25px_60px_rgba(0,0,0,0.95),0_0_35px_rgba(6,182,212,0.15)] flex flex-col overflow-hidden"
+                        initial={{ opacity: 0, scale: 0.95, y: 12, filter: 'blur(6px)' }}
+                        animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+                        exit={{ opacity: 0, scale: 0.96, y: 10, filter: 'blur(6px)' }}
+                        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                        className="w-full max-w-4xl max-h-[92vh] h-full bg-[#0a0b12]/95 backdrop-blur-xl border border-cyan-500/30 rounded-2xl shadow-[0_25px_60px_rgba(0,0,0,0.95),0_0_35px_rgba(6,182,212,0.15)] flex flex-col overflow-hidden"
                       >
                         <div className="w-full flex-shrink-0 bg-brand-bg/95 py-4 px-6 border-b border-brand-border">
                           <div className="max-w-3xl mx-auto flex justify-between items-end">
@@ -6244,7 +6250,7 @@ function App() {
                                   <div className="space-y-2">
                                     <h4 className="text-white font-bold text-sm border-b border-white/10 pb-2">Getting Groq Keys (For Audio & Fast Text)</h4>
                                     <ol className="text-brand-subtext text-xs leading-relaxed space-y-2 list-decimal pl-4">
-                                      <li>Go to <a href="#" onClick={(e) => { e.preventDefault(); ipcRenderer.invoke('minimize-window'); shell.openExternal('https://console.groq.com/keys'); }} className="text-blue-400 hover:underline">console.groq.com/keys</a> and log in.</li>
+                                      <li>Go to <a href="#" onClick={(e) => { e.preventDefault(); ipcRenderer.invoke('minimize-window'); shell.openExternal(PROVIDER_CONSOLE_URLS.groq); }} className="text-blue-400 hover:underline">console.groq.com/keys</a> and log in.</li>
                                       <li>Click on <strong>Create API Key</strong> in the top right.</li>
                                       <li>Copy the key (it starts with `gsk_`).</li>
                                       <li>Paste it into the Groq API Key field in ClueAI Settings.</li>
@@ -6254,7 +6260,7 @@ function App() {
                                   <div className="space-y-2">
                                     <h4 className="text-white font-bold text-sm border-b border-white/10 pb-2">Getting Gemini Keys (For Snapshots)</h4>
                                     <ol className="text-brand-subtext text-xs leading-relaxed space-y-2 list-decimal pl-4">
-                                      <li>Go to <a href="#" onClick={(e) => { e.preventDefault(); ipcRenderer.invoke('minimize-window'); shell.openExternal('https://aistudio.google.com/app/apikey'); }} className="text-blue-400 hover:underline">aistudio.google.com/app/apikey</a> and log in.</li>
+                                      <li>Go to <a href="#" onClick={(e) => { e.preventDefault(); ipcRenderer.invoke('minimize-window'); shell.openExternal(PROVIDER_CONSOLE_URLS.gemini); }} className="text-blue-400 hover:underline">aistudio.google.com/app/apikey</a> and log in.</li>
                                       <li>Click <strong>Create API Key</strong> and select an existing project or create a new one.</li>
                                       <li>Copy the generated key (it starts with `AIzaSy` or `AQ.`).</li>
                                       <li>Paste it into the Gemini API Key field in ClueAI Settings.</li>
@@ -6264,7 +6270,7 @@ function App() {
                                   <div className="space-y-2">
                                     <h4 className="text-white font-bold text-sm border-b border-white/10 pb-2">Getting Claude Keys (Best for Coding)</h4>
                                     <ol className="text-brand-subtext text-xs leading-relaxed space-y-2 list-decimal pl-4">
-                                      <li>Go to <a href="#" onClick={(e) => { e.preventDefault(); ipcRenderer.invoke('minimize-window'); shell.openExternal('https://console.anthropic.com/settings/keys'); }} className="text-blue-400 hover:underline">console.anthropic.com/settings/keys</a> and log in.</li>
+                                      <li>Go to <a href="#" onClick={(e) => { e.preventDefault(); ipcRenderer.invoke('minimize-window'); shell.openExternal(PROVIDER_CONSOLE_URLS.claude); }} className="text-blue-400 hover:underline">console.anthropic.com/settings/keys</a> and log in.</li>
                                       <li><strong>Important:</strong> You must verify a <strong>brand new phone number</strong> (not just an email) to get $5 free. If it doesn't give you $5, Anthropic may have stopped the free promotion in your region.</li>
                                       <li>Click <strong>Create Key</strong> and copy it (starts with `sk-ant-`).</li>
                                       <li>Paste it into the Claude API Key field in ClueAI Settings.</li>
@@ -6273,7 +6279,7 @@ function App() {
                                   <div className="space-y-2">
                                     <h4 className="text-white font-bold text-sm border-b border-white/10 pb-2">Getting ChatGPT Keys (Smart All-Rounder)</h4>
                                     <ol className="text-brand-subtext text-xs leading-relaxed space-y-2 list-decimal pl-4">
-                                      <li>Go to <a href="#" onClick={(e) => { e.preventDefault(); ipcRenderer.invoke('minimize-window'); shell.openExternal('https://platform.openai.com/api-keys'); }} className="text-blue-400 hover:underline">platform.openai.com/api-keys</a> and log in.</li>
+                                      <li>Go to <a href="#" onClick={(e) => { e.preventDefault(); ipcRenderer.invoke('minimize-window'); shell.openExternal(PROVIDER_CONSOLE_URLS.openai); }} className="text-blue-400 hover:underline">platform.openai.com/api-keys</a> and log in.</li>
                                       <li>Create a new account with a unique phone number for free credits.</li>
                                       <li>Click <strong>Create new secret key</strong> and copy it (starts with `sk-`).</li>
                                       <li>Paste it into the ChatGPT API Key fields (up to 3 for rotation).</li>
@@ -6283,7 +6289,7 @@ function App() {
                                   <div className="space-y-2 md:col-span-2 lg:col-span-1">
                                     <h4 className="text-white font-bold text-sm border-b border-white/10 pb-2">Getting DeepSeek Keys (Lightning Fast Code)</h4>
                                     <ol className="text-brand-subtext text-xs leading-relaxed space-y-2 list-decimal pl-4">
-                                      <li>Go to <a href="#" onClick={(e) => { e.preventDefault(); ipcRenderer.invoke('minimize-window'); shell.openExternal('https://platform.deepseek.com/api_keys'); }} className="text-blue-400 hover:underline">platform.deepseek.com/api_keys</a> and log in.</li>
+                                      <li>Go to <a href="#" onClick={(e) => { e.preventDefault(); ipcRenderer.invoke('minimize-window'); shell.openExternal(PROVIDER_CONSOLE_URLS.deepseek); }} className="text-blue-400 hover:underline">platform.deepseek.com/api_keys</a> and log in.</li>
                                       <li>Click <strong>Create new API key</strong> and copy it.</li>
                                       <li>DeepSeek is extremely cheap but requires adding a small balance (Top-up).</li>
                                       <li>Paste it into the DeepSeek API Key fields (up to 3 for rotation).</li>
@@ -6293,7 +6299,7 @@ function App() {
                                   <div className="space-y-2 md:col-span-2 lg:col-span-1">
                                     <h4 className="text-white font-bold text-sm border-b border-white/10 pb-2">Getting NVIDIA / GLM Keys (Free Llama 3)</h4>
                                     <ol className="text-brand-subtext text-xs leading-relaxed space-y-2 list-decimal pl-4">
-                                      <li>Go to <a href="#" onClick={(e) => { e.preventDefault(); ipcRenderer.invoke('minimize-window'); shell.openExternal('https://build.nvidia.com/meta/llama-3_1-70b-instruct'); }} className="text-blue-400 hover:underline">build.nvidia.com</a> for NVIDIA NIM or <a href="#" onClick={(e) => { e.preventDefault(); ipcRenderer.invoke('minimize-window'); shell.openExternal('https://bigmodel.cn/'); }} className="text-blue-400 hover:underline">bigmodel.cn</a> for GLM.</li>
+                                      <li>Go to <a href="#" onClick={(e) => { e.preventDefault(); ipcRenderer.invoke('minimize-window'); shell.openExternal(PROVIDER_CONSOLE_URLS.nvidia); }} className="text-blue-400 hover:underline">build.nvidia.com</a> for NVIDIA NIM or <a href="#" onClick={(e) => { e.preventDefault(); ipcRenderer.invoke('minimize-window'); shell.openExternal(PROVIDER_CONSOLE_URLS.glm); }} className="text-blue-400 hover:underline">bigmodel.cn</a> for GLM.</li>
                                       <li>NVIDIA NIM gives you 1,000 free API credits automatically upon signup!</li>
                                       <li>GLM gives you 25,000,000 free API tokens upon signup!</li>
                                       <li>Click <strong>Get API Key</strong> on either site and copy the generated key.</li>
@@ -6377,11 +6383,11 @@ function App() {
                       className="fixed inset-0 z-[400] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4 md:p-6 overflow-hidden pointer-events-auto"
                     >
                       <motion.div
-                        initial={{ scale: 0.94, opacity: 0, y: 15 }}
-                        animate={{ scale: 1, opacity: 1, y: 0 }}
-                        exit={{ scale: 0.94, opacity: 0, y: 15 }}
-                        transition={{ type: "spring", stiffness: 380, damping: 28 }}
-                        className="bg-[#0a0b12]/95 backdrop-blur-3xl border border-cyan-500/40 w-full max-w-4xl rounded-3xl p-6 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.95),0_0_50px_rgba(6,182,212,0.2)] flex flex-col gap-4 relative max-h-[88vh] overflow-hidden"
+                        initial={{ opacity: 0, scale: 0.95, y: 12, filter: 'blur(6px)' }}
+                        animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+                        exit={{ opacity: 0, scale: 0.96, y: 10, filter: 'blur(6px)' }}
+                        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                        className="bg-[#0a0b12]/95 backdrop-blur-xl border border-cyan-500/40 w-full max-w-4xl rounded-3xl p-6 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.95),0_0_50px_rgba(6,182,212,0.2)] flex flex-col gap-4 relative max-h-[88vh] overflow-hidden"
                       >
                         {/* Modal Header */}
                         <div className="flex items-center justify-between pb-3.5 border-b border-white/10 shrink-0">
@@ -6608,11 +6614,11 @@ function App() {
                       className="fixed inset-0 z-[350] bg-black/45 backdrop-blur-sm flex items-center justify-center px-6 py-4 sm:px-12 md:px-20 overflow-hidden pointer-events-auto"
                     >
                       <motion.div
-                        initial={{ scale: 0.94, opacity: 0, y: 15 }}
-                        animate={{ scale: 1, opacity: 1, y: 0 }}
-                        exit={{ scale: 0.94, opacity: 0, y: 15 }}
-                        transition={{ type: "spring", stiffness: 380, damping: 28 }}
-                        className="bg-[#0a0b12]/95 backdrop-blur-3xl border border-cyan-500/40 w-full max-w-xl mx-auto rounded-3xl p-5 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.95),0_0_50px_rgba(6,182,212,0.2)] flex flex-col gap-4 relative max-h-[85vh] overflow-hidden"
+                        initial={{ opacity: 0, scale: 0.95, y: 12, filter: 'blur(6px)' }}
+                        animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+                        exit={{ opacity: 0, scale: 0.96, y: 10, filter: 'blur(6px)' }}
+                        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                        className="bg-[#0a0b12]/95 backdrop-blur-xl border border-cyan-500/40 w-full max-w-xl mx-auto rounded-3xl p-5 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.95),0_0_50px_rgba(6,182,212,0.2)] flex flex-col gap-4 relative max-h-[85vh] overflow-hidden"
                       >
                         {/* Header */}
                         <div className="flex items-center justify-between pb-3.5 border-b border-white/10 shrink-0">
@@ -7029,7 +7035,7 @@ function App() {
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
-                      className="fixed inset-0 z-[99999] bg-[#05060b]/98 backdrop-blur-3xl flex items-center justify-center p-6 select-none pointer-events-auto"
+                      className="fixed inset-0 z-[99999] bg-[#05060b]/98 backdrop-blur-xl flex items-center justify-center p-6 select-none pointer-events-auto"
                     >
                       <motion.div
                         initial={{ scale: 0.9, y: 20 }}
@@ -7127,10 +7133,10 @@ function App() {
                       className="fixed inset-0 z-[500] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4 pointer-events-auto select-none"
                     >
                       <motion.div
-                        initial={{ scale: 0.94, opacity: 0, y: 15 }}
-                        animate={{ scale: 1, opacity: 1, y: 0 }}
-                        exit={{ scale: 0.94, opacity: 0, y: 15 }}
-                        transition={{ type: "spring", stiffness: 380, damping: 28 }}
+                        initial={{ opacity: 0, scale: 0.95, y: 12, filter: 'blur(6px)' }}
+                        animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+                        exit={{ opacity: 0, scale: 0.96, y: 10, filter: 'blur(6px)' }}
+                        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                         className="bg-[#090b14]/95 border border-cyan-500/40 w-full max-w-4xl rounded-3xl p-6 sm:p-7 shadow-[0_25px_60px_rgba(0,0,0,0.95),0_0_40px_rgba(6,182,212,0.25)] flex flex-col gap-4 text-left max-h-[92vh] overflow-y-auto custom-scrollbar relative stealth-exempt"
                         onPaste={handleFeedbackPaste}
                       >
@@ -7580,10 +7586,10 @@ function App() {
                       className="fixed inset-0 z-[450] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4 pointer-events-auto select-none"
                     >
                       <motion.div
-                        initial={{ scale: 0.94, opacity: 0, y: 15 }}
-                        animate={{ scale: 1, opacity: 1, y: 0 }}
-                        exit={{ scale: 0.94, opacity: 0, y: 15 }}
-                        transition={{ type: "spring", stiffness: 380, damping: 28 }}
+                        initial={{ opacity: 0, scale: 0.95, y: 12, filter: 'blur(6px)' }}
+                        animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+                        exit={{ opacity: 0, scale: 0.96, y: 10, filter: 'blur(6px)' }}
+                        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                         className="bg-[#090b14]/95 border border-cyan-500/40 w-full max-w-xl rounded-3xl p-6 sm:p-7 shadow-[0_25px_60px_rgba(0,0,0,0.95),0_0_40px_rgba(6,182,212,0.25)] flex flex-col gap-5 text-left max-h-[92vh] overflow-y-auto custom-scrollbar relative stealth-exempt"
                       >
                         {/* Top Cyberpunk Ambient Glow Bar */}
@@ -7828,11 +7834,11 @@ function App() {
                       className="fixed inset-0 z-[300] bg-black/45 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 overflow-hidden pointer-events-auto"
                     >
                       <motion.div
-                        initial={{ opacity: 0, scale: 0.94, y: 15 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.94, y: 15 }}
-                        transition={{ type: "spring", stiffness: 380, damping: 28 }}
-                        className={`w-full max-w-4xl max-h-[86vh] h-full min-h-0 bg-[#0a0b12]/95 backdrop-blur-3xl border border-cyan-500/30 rounded-2xl shadow-[0_25px_60px_rgba(0,0,0,0.95),0_0_35px_rgba(6,182,212,0.15)] flex flex-col overflow-hidden ${!localSettingsStealth ? 'stealth-exempt' : ''}`}>
+                        initial={{ opacity: 0, scale: 0.95, y: 12, filter: 'blur(6px)' }}
+                        animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+                        exit={{ opacity: 0, scale: 0.96, y: 10, filter: 'blur(6px)' }}
+                        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                        className={`w-full max-w-4xl max-h-[86vh] h-full min-h-0 bg-[#0a0b12]/95 backdrop-blur-xl border border-cyan-500/30 rounded-2xl shadow-[0_25px_60px_rgba(0,0,0,0.95),0_0_35px_rgba(6,182,212,0.15)] flex flex-col overflow-hidden ${!localSettingsStealth ? 'stealth-exempt' : ''}`}>
                         <div className="px-6 py-4 border-b border-white/5 flex justify-between items-center bg-white/5">
                           <div className="flex items-center gap-4">
                             <div>
@@ -8978,7 +8984,7 @@ function App() {
                           <>
                             <h2 className="text-2xl font-bold text-white mb-1.5 tracking-tight">Made by Farhan Khalid</h2>
                             <p className="text-blue-100/80 text-xs mb-4 leading-relaxed font-medium">Developer & Engineer<br />Development driven by real users • Faster iteration on features</p>
-                            <button onClick={() => { ipcRenderer.invoke('minimize-window'); shell.openExternal('https://farhan-khalid-portfolio.vercel.app/'); }} className="bg-[#FDE047] text-yellow-900 px-5 py-2 rounded-full font-bold text-xs shadow-md flex items-center justify-center gap-2 hover:bg-yellow-300 hover:scale-105 active:scale-95 transition-all self-center cursor-pointer">✨ View Portfolio &rarr;</button>
+                            <button onClick={() => { ipcRenderer.invoke('minimize-window'); shell.openExternal(PORTFOLIO_URL); }} className="bg-[#FDE047] text-yellow-900 px-5 py-2 rounded-full font-bold text-xs shadow-md flex items-center justify-center gap-2 hover:bg-yellow-300 hover:scale-105 active:scale-95 transition-all self-center cursor-pointer">✨ View Portfolio &rarr;</button>
                           </>
                         ) : (
                           <div className="flex items-center justify-between w-full px-2">
@@ -8989,7 +8995,7 @@ function App() {
                               </h2>
                               <p className="text-blue-200/80 text-[11px] mt-0.5">Development driven by real users</p>
                             </div>
-                            <button onClick={() => { ipcRenderer.invoke('minimize-window'); shell.openExternal('https://farhan-khalid-portfolio.vercel.app/'); }} className="bg-[#FDE047] text-yellow-900 px-3.5 py-1.5 rounded-full font-bold text-[11px] shadow flex items-center gap-1.5 hover:bg-yellow-300 hover:scale-105 active:scale-95 transition-all cursor-pointer">✨ Portfolio &rarr;</button>
+                            <button onClick={() => { ipcRenderer.invoke('minimize-window'); shell.openExternal(PORTFOLIO_URL); }} className="bg-[#FDE047] text-yellow-900 px-3.5 py-1.5 rounded-full font-bold text-[11px] shadow flex items-center gap-1.5 hover:bg-yellow-300 hover:scale-105 active:scale-95 transition-all cursor-pointer">✨ Portfolio &rarr;</button>
                           </div>
                         )}
                       </div>
@@ -9339,7 +9345,7 @@ function App() {
                             exit={{ opacity: 0, scale: 0.85, y: -8 }}
                             transition={{ type: "spring", stiffness: 450, damping: 30 }}
                             onClick={() => setIsTranscriptMinimized(false)}
-                            className="drag-area cursor-pointer group bg-[#0a0b12]/95 backdrop-blur-3xl border border-cyan-500/40 rounded-full px-5 py-2.5 shadow-[0_12px_35px_rgba(0,0,0,0.85),0_0_20px_rgba(6,182,212,0.25)] flex items-center gap-3.5 hover:border-cyan-400 hover:scale-105 transition-all select-none"
+                            className="drag-area cursor-pointer group bg-[#0a0b12]/95 backdrop-blur-xl border border-cyan-500/40 rounded-full px-5 py-2.5 shadow-[0_12px_35px_rgba(0,0,0,0.85),0_0_20px_rgba(6,182,212,0.25)] flex items-center gap-3.5 hover:border-cyan-400 hover:scale-105 transition-all select-none"
                           >
                             <div className="flex items-center gap-1.5 text-cyan-400">
                               <span className="relative flex h-2.5 w-2.5">
@@ -9367,7 +9373,7 @@ function App() {
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.96, y: -8 }}
                             transition={{ type: "spring", stiffness: 420, damping: 28 }}
-                            className="w-full max-w-[1040px] bg-[#0a0b12]/95 backdrop-blur-3xl border border-cyan-500/30 rounded-2xl p-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.85),0_0_30px_rgba(6,182,212,0.12)] flex flex-col gap-2 drag-area"
+                            className="w-full max-w-[1040px] bg-[#0a0b12]/95 backdrop-blur-xl border border-cyan-500/30 rounded-2xl p-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.85),0_0_30px_rgba(6,182,212,0.12)] flex flex-col gap-2 drag-area"
                           >
                             {/* 1. COMMAND DOCK TWO-TIER ARCHITECTURE */}
                             {/* Tier 1: Identity, Brand, Stealth, Hotkeys, Model & Window Controls */}
@@ -11142,11 +11148,11 @@ function App() {
                       className="fixed inset-0 z-[400] bg-black/60 backdrop-blur-xl flex items-center justify-center p-4 md:p-8 overflow-hidden pointer-events-auto"
                     >
                       <motion.div
-                        initial={{ opacity: 0, scale: 0.94, y: 15 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.94, y: 15 }}
-                        transition={{ type: "spring", stiffness: 380, damping: 28 }}
-                        className="w-full max-w-4xl max-h-[90vh] h-full bg-[#0a0b12]/95 backdrop-blur-3xl border border-cyan-500/30 rounded-2xl shadow-[0_25px_60px_rgba(0,0,0,0.95),0_0_35px_rgba(6,182,212,0.15)] flex flex-col overflow-hidden"
+                        initial={{ opacity: 0, scale: 0.95, y: 12, filter: 'blur(6px)' }}
+                        animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+                        exit={{ opacity: 0, scale: 0.96, y: 10, filter: 'blur(6px)' }}
+                        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                        className="w-full max-w-4xl max-h-[90vh] h-full bg-[#0a0b12]/95 backdrop-blur-xl border border-cyan-500/30 rounded-2xl shadow-[0_25px_60px_rgba(0,0,0,0.95),0_0_35px_rgba(6,182,212,0.15)] flex flex-col overflow-hidden"
                       >
                         <div className="px-8 py-5 border-b border-white/5 flex justify-between items-center bg-white/5">
                           <h2 className="font-black text-xl text-white tracking-tight flex items-center gap-2">
@@ -11425,7 +11431,7 @@ function App() {
         )}
 
       </div>
-    </>
+    </MotionConfig>
   );
 }
 

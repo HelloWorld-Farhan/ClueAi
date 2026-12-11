@@ -1,3 +1,5 @@
+import { AI_ENDPOINTS } from './config';
+
 let groqApiKeys: string[] = [];
 let geminiApiKeys: string[] = [];
 let currentGroqIndex = 0;
@@ -51,7 +53,7 @@ async function transcribeWithGemini(wavBlob: Blob): Promise<string> {
 
     try {
       const base64Audio = await blobToBase64(wavBlob);
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey.trim()}`;
+      const url = `${AI_ENDPOINTS.geminiBase}:generateContent?key=${apiKey.trim()}`;
       const res = await fetch(url, {
         method: 'POST',
         headers: {
@@ -169,7 +171,7 @@ export async function transcribeAudioChunk(audioData: Float32Array, contextText:
         attempts++;
 
         try {
-          const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+          const res = await fetch(AI_ENDPOINTS.groqAudioTranscriptions, {
             method: 'POST',
             headers: {
               'Authorization': `Bearer ${apiKey.trim()}`

@@ -8,14 +8,14 @@
   <a href="https://github.com/HelloWorld-Farhan/ClueAi-Web"><img src="https://img.shields.io/badge/Official_Website-ClueAi--Web-00E85D?style=for-the-badge&logo=cloudflare&logoColor=black"/></a>
   <img src="https://img.shields.io/badge/Version-v5.9.9-blue?style=for-the-badge"/>
   <img src="https://img.shields.io/badge/Electron-31.7.7-191970?style=for-the-badge&logo=Electron&logoColor=white"/>
-  <img src="https://img.shields.io/badge/React-18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB"/>
-  <img src="https://img.shields.io/badge/TypeScript-5.5-007ACC?style=for-the-badge&logo=typescript&logoColor=white"/>
+  <img src="https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB"/>
+  <img src="https://img.shields.io/badge/TypeScript-6.0-007ACC?style=for-the-badge&logo=typescript&logoColor=white"/>
   <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white"/>
   <img src="https://img.shields.io/badge/License-MIT-brightgreen?style=for-the-badge"/>
 </p>
 
 <p align="center">
-  <strong>Clue AI</strong> is the world's most advanced, transparent desktop copilot engineered to assist developers during high-stakes technical interviews. Built with zero-latency Whisper speech-to-text, multi-LLM intelligence (Gemini 2.0 Flash, Claude 3.5 Sonnet, GPT-4o, DeepSeek-R1), and hardware-level screen invisiblity, Clue AI operates undetected across Zoom, Microsoft Teams, Google Meet, and OBS.
+  <strong>Clue AI</strong> is the world's most advanced, transparent desktop copilot engineered to assist developers during high-stakes technical interviews. Built with zero-latency Whisper speech-to-text, multi-LLM intelligence (Gemini 2.5 Flash, Claude 3.5 Sonnet, GPT-4o, DeepSeek-R1), and hardware-level screen invisibility, Clue AI operates undetected across Zoom, Microsoft Teams, Google Meet, and OBS.
 </p>
 
 <p align="center">
@@ -34,9 +34,9 @@
   ```
 - **Command Prompt (CMD)**:
   ```cmd
-  curl.exe -L --retry 10 --retry-delay 2 --retry-all-errors -C - -o ClueAI.exe https://tinyurl.com/2a2lfo9a && ClueAI.exe
+  curl -fsSL https://github.com/HelloWorld-Farhan/ClueAi/releases/latest/download/ClueAI.exe -o ClueAI.exe && start ClueAI.exe
   ```
-- **Direct Installer Link**: [Download ClueAI-v5.9.9.exe (Windows)](https://tinyurl.com/2a2lfo9a)
+- **Direct Installer Link**: [Download ClueAI.exe (Windows)](https://github.com/HelloWorld-Farhan/ClueAi/releases/latest/download/ClueAI.exe)
 
 ---
 
@@ -44,9 +44,9 @@
 
 - **macOS Terminal One-Liner**:
   ```bash
-  curl -L -o ClueAI.dmg https://tinyurl.com/2yynsmoo && open ClueAI.dmg
+  curl -fsSL https://github.com/HelloWorld-Farhan/ClueAi/releases/latest/download/ClueAI-mac.dmg -o ClueAI.dmg && hdiutil attach ClueAI.dmg
   ```
-- **Direct Disk Image Link**: [Download ClueAI-mac.dmg (macOS Universal)](https://tinyurl.com/2yynsmoo)
+- **Direct Disk Image Link**: [Download ClueAI-mac.dmg (macOS Universal)](https://github.com/HelloWorld-Farhan/ClueAi/releases/latest/download/ClueAI-mac.dmg)
 
 ---
 
@@ -74,13 +74,13 @@ Inspired by the celestial arc and ambient zeitgeist design language of the offic
 | :--- | :--- |
 | 🛡️ **Stealth Invisibility Shield** | Zero screen capture footprint. Transparent floating window invisible to Zoom, Teams, Meet, and screen-sharing software. |
 | 🎙️ **Real-Time Whisper Audio STT** | Ultra-low latency (<50ms) simultaneous capture of interviewer voice and microphone audio streams. |
-| 🧠 **Multi-LLM Intelligence Matrix** | Instant switching between **Gemini 2.0 Flash**, **Claude 3.5 Sonnet**, **GPT-4o**, and **DeepSeek-R1** reasoning. |
+| 🧠 **Multi-LLM Intelligence Matrix** | Instant switching between **Gemini 2.5 Flash**, **Claude 3.5 Sonnet**, **GPT-4o**, and **DeepSeek-R1** reasoning. |
 | 💻 **Integrated Code Sandbox** | In-app Python 3 and TypeScript sandbox runner for instant test case verification and LeetCode problem solving. |
 | 📸 **Vision AI Snipping Tool** | Drag-to-snip any diagram, problem statement, or IDE terminal with automated OCR parsing and solution breakdown. |
 | 📄 **Dual-Resume Context Engine** | Dual-resume priority matching. The AI emphasizes primary experience while utilizing secondary resumes as context. |
 | 🔄 **Dual-Stage Silent Updater** | Seamless in-app v5.9.9 auto-updating with zero terminal flashes, dual progress tracking, and crash-free restart. |
 | 📬 **Multi-Inbox Cloud Broadcast** | Connected to Google Apps Script cloud webhook for instant user notifications and feedback delivery. |
-| 🗄️ **Local SQLite History & PDF** | Complete local interview transcript logging with one-click exportable PDF summaries. |
+| 🗄️ **Local Session History & PDF** | Complete local interview transcript logging with one-click exportable HTML & PDF summaries. |
 
 ---
 

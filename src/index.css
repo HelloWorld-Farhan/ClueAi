@@ -44,11 +44,17 @@
   background: transparent;
 }
 
-/* Hardware-Accelerated Animation & Transition Enhancements */
+/* Hardware-Accelerated Animation & Transition Enhancements (60Hz-240Hz+) */
 .gpu-layer {
   transform: translateZ(0);
   backface-visibility: hidden;
-  will-change: transform, opacity;
+  will-change: transform, opacity, filter;
+}
+
+.modal-gpu-card {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  will-change: transform, opacity, filter;
 }
 
 .smooth-fade {

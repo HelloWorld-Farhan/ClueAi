@@ -1,4 +1,5 @@
 import OpenAI from 'openai';
+import { AI_ENDPOINTS } from './config';
 
 export interface TimedApiKey { key: string; addedAt: number; }
 
@@ -31,7 +32,7 @@ export function initAIClient(
   
   groqClients = groqKeys.filter(k => k.trim()).map(key => new OpenAI({
     apiKey: key.trim(),
-    baseURL: 'https://api.groq.com/openai/v1',
+    baseURL: AI_ENDPOINTS.groqBase,
     dangerouslyAllowBrowser: true,
   }));
   currentGroqIndex = 0;
@@ -50,7 +51,7 @@ export function initAIClient(
   
   deepseekClients = (deepseekKeys || []).map(k => k.key.trim()).filter(Boolean).map(key => new OpenAI({
     apiKey: key,
-    baseURL: 'https://api.deepseek.com',
+    baseURL: AI_ENDPOINTS.deepseekBase,
     dangerouslyAllowBrowser: true,
   }));
   currentDeepseekIndex = 0;
@@ -60,7 +61,7 @@ export function initAIClient(
     return {
       client: new OpenAI({
         apiKey: key,
-        baseURL: isNvidia ? 'https://integrate.api.nvidia.com/v1' : 'https://open.bigmodel.cn/api/paas/v4',
+        baseURL: isNvidia ? AI_ENDPOINTS.nvidiaBase : AI_ENDPOINTS.glmBase,
         dangerouslyAllowBrowser: true,
       }),
       model: isNvidia ? 'meta/llama-3.1-70b-instruct' : 'glm-4'
@@ -295,7 +296,7 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
         
         onStart({ provider: 'Gemini Flash', index: usedIndex + 1 });
         
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse&key=${key.trim()}`;
+        const url = `${AI_ENDPOINTS.geminiBase}:streamGenerateContent?alt=sse&key=${key.trim()}`;
         
         try {
           const response = await fetch(url, {
@@ -390,7 +391,7 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
         }
 
         try {
-          const response = await fetch('https://api.anthropic.com/v1/messages', {
+          const response = await fetch(AI_ENDPOINTS.anthropicMessages, {
             signal: abortSignal,
             method: 'POST',
             headers: {
@@ -445,7 +446,7 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
                   if (data.type === 'content_block_delta' && data.delta?.text) {
                     onChunk(data.delta.text);
                   }
-                } catch (e) {}
+                } catch {}
               }
             }
           }
@@ -591,7 +592,7 @@ CRITICAL RULE: You MUST output ONLY the translated code. Do NOT output any expla
       const apiKey = geminiApiKeys[currentGeminiIndex];
       currentGeminiIndex = (currentGeminiIndex + 1) % geminiApiKeys.length;
       
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?key=${apiKey}`, {
+      const response = await fetch(`${AI_ENDPOINTS.geminiBase}:streamGenerateContent?key=${apiKey}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -622,7 +623,7 @@ CRITICAL RULE: You MUST output ONLY the translated code. Do NOT output any expla
               if (data.candidates && data.candidates[0]?.content?.parts[0]?.text) {
                 onChunk(data.candidates[0].content.parts[0].text);
               }
-            } catch (e) {}
+            } catch {}
           }
         }
       }
@@ -630,7 +631,7 @@ CRITICAL RULE: You MUST output ONLY the translated code. Do NOT output any expla
       const key = claudeApiKeys[currentClaudeIndex];
       currentClaudeIndex = (currentClaudeIndex + 1) % claudeApiKeys.length;
       
-      const response = await fetch('https://api.anthropic.com/v1/messages', {
+      const response = await fetch(AI_ENDPOINTS.anthropicMessages, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -669,7 +670,7 @@ CRITICAL RULE: You MUST output ONLY the translated code. Do NOT output any expla
               if (data.type === 'content_block_delta' && data.delta?.text) {
                 onChunk(data.delta.text);
               }
-            } catch (e) {}
+            } catch {}
           }
         }
       }
