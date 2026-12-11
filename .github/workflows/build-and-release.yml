@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Target Release Tag'
         required: false
-        default: 'v6.0.1'
+        default: 'v6.0.2'
 
 permissions:
   contents: write

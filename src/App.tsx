@@ -498,7 +498,7 @@ function App() {
   const [editingSessionName, setEditingSessionName] = useState('');
 
   // --- AUTO-UPDATER & NOTIFICATIONS STATE ---
-  const [appVersion, setAppVersion] = useState('6.0.1');
+  const [appVersion, setAppVersion] = useState('6.0.2');
   const [liveSpokenText, setLiveSpokenText] = useState<string>('');
   const liveSpokenTextRef = useRef<string>('');
   const [updatePhase, setUpdatePhase] = useState<'idle' | 'prep' | 'download' | 'install'>('idle');
@@ -656,7 +656,7 @@ function App() {
           type: 'register_user',
           email: clean,
           user_name: localStorage.getItem('clueai_username') || 'ClueAI User',
-          app_version: '6.0.1'
+          app_version: '6.0.2'
         })
       }).catch(() => { });
     } catch { }
@@ -2418,7 +2418,7 @@ function App() {
             email: primaryEmail || allEmails[0],
             saved_emails: allEmails,
             user_name: localStorage.getItem('clueai_username') || 'ClueAI User',
-            app_version: '6.0.1'
+            app_version: '6.0.2'
           })
         }).catch(() => { });
       }
@@ -2437,8 +2437,8 @@ function App() {
 
     const handleUpdaterStatus = (_event: any, data: any) => {
       if (!data) return;
-      setUpdateStatus(data.status);
       if (data.status === 'available') {
+        setUpdateStatus('available');
         setUpdateInfo({
           version: data.version,
           releaseDate: data.releaseDate,
@@ -2448,10 +2448,11 @@ function App() {
           hasShownStartupPopupRef.current = true;
           setShowStartupUpdatePopup(true);
         }
-      } else if (data.status === 'not-available') {
-        // Quietly marked as up to date; do not prompt or re-check
-        setUpdateStatus('not-available');
+      } else if (data.status === 'checking' || data.status === 'not-available') {
+        // Never let background autoUpdater overwrite an already-detected newer release or active download
+        setUpdateStatus(prev => (prev === 'available' || prev === 'downloading' || prev === 'downloaded') ? prev : data.status);
       } else if (data.status === 'downloading') {
+        setUpdateStatus('downloading');
         const bps = data.bytesPerSecond || 0;
         const transferred = data.transferred || 0;
         const total = data.total || 0;
@@ -2477,6 +2478,7 @@ function App() {
           setDownloadStageText(`Downloading (${mbTransferred} / ${mbTotal} MB • ${speed} • ${etaLabel})`);
         }
       } else if (data.status === 'downloaded') {
+        setUpdateStatus('downloaded');
         setUpdateInfo(prev => ({ ...prev, version: data.version, releaseNotes: data.releaseNotes || prev.releaseNotes }));
         setDownloadProgress(prev => ({ ...prev, percent: 100, etaSeconds: 0 }));
         setDownloadStageText("Download complete (100%) • Package verified");
@@ -4053,7 +4055,7 @@ function App() {
           </div>
         </div>
         <div class="brand-badges">
-          <span class="badge-version">V6.0.1</span>
+          <span class="badge-version">V6.0.2</span>
           <span class="badge-status">Export Verified</span>
         </div>
       </div>
@@ -5893,14 +5895,14 @@ function App() {
                         </div>
                       </div>
 
-                      {/* Bottom Tier (Tier 2): Command Ribbon & Action Bar */}
-                      <div className="w-full px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3 bg-white/[0.015]">
-                        {/* Left: Electric Blue Update Button & Stealth Mode Toggle */}
-                        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 no-drag">
-                          {/* Always-Visible Electric Blue Update Button matching START INTERVIEW */}
+                      {/* Bottom Tier (Tier 2): Command Ribbon & Action Bar (Fixed 3-Column Grid - Zero Layout Shift) */}
+                      <div className="w-full px-5 py-2 grid grid-cols-[auto_1fr_auto] items-center gap-3 bg-white/[0.015]">
+                        {/* Left: Fixed-Size Electric Blue Update Button & Stealth Mode Toggle */}
+                        <div className="flex items-center gap-2.5 shrink-0 no-drag">
+                          {/* Always-Visible Electric Blue Update Button (Locked Width so Storage & Middle Never Shift) */}
                           <motion.button
-                            whileHover={{ scale: 1.04, boxShadow: "0 0 25px rgba(6,182,212,0.6)" }}
-                            whileTap={{ scale: 0.96 }}
+                            whileHover={{ scale: 1.03, boxShadow: "0 0 25px rgba(6,182,212,0.6)" }}
+                            whileTap={{ scale: 0.97 }}
                             onClick={() => {
                               if (updateStatus === 'available') {
                                 setShowUpdateModal(true);
@@ -5912,7 +5914,7 @@ function App() {
                                 handleCheckForUpdates();
                               }
                             }}
-                            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all border cursor-pointer ${(updateStatus === 'available')
+                            className={`w-[172px] h-[32px] flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors border cursor-pointer whitespace-nowrap overflow-hidden shrink-0 ${(updateStatus === 'available')
                                 ? 'bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 text-black shadow-[0_0_25px_rgba(6,182,212,0.85)] border-cyan-200/90 animate-pulse'
                                 : (updateStatus === 'downloaded')
                                   ? 'bg-gradient-to-r from-emerald-400 to-teal-500 text-black shadow-[0_0_25px_rgba(16,185,129,0.8)] border-emerald-300 animate-bounce'
@@ -5925,39 +5927,39 @@ function App() {
                           >
                             {updateStatus === 'downloading' ? (
                               <>
-                                <Loader2 size={13} className="animate-spin text-cyan-200" />
-                                <span>
+                                <Loader2 size={13} className="animate-spin text-cyan-200 shrink-0" />
+                                <span className="truncate">
                                   {downloadProgress.percent}%{downloadProgress.etaSeconds != null ? ` • ${downloadProgress.etaSeconds}s` : ''}
                                 </span>
                               </>
                             ) : updateStatus === 'downloaded' ? (
                               <>
-                                <Sparkles size={13} className="text-black" />
-                                <span>Restart & Install v{updateInfo.version || appVersion}</span>
+                                <Sparkles size={13} className="text-black shrink-0" />
+                                <span className="truncate">Install v{updateInfo.version || appVersion}</span>
                               </>
                             ) : updateStatus === 'available' ? (
                               <>
-                                <span className="relative flex h-2.5 w-2.5 mr-0.5">
+                                <span className="relative flex h-2 w-2 shrink-0">
                                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-200 opacity-75"></span>
-                                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-black"></span>
+                                  <span className="relative inline-flex rounded-full h-2 w-2 bg-black"></span>
                                 </span>
-                                <Sparkles size={13} className="text-black" />
-                                <span>Update v{updateInfo.version || appVersion} Ready!</span>
+                                <Sparkles size={13} className="text-black shrink-0" />
+                                <span className="truncate">Update v{updateInfo.version || appVersion}</span>
                               </>
                             ) : updateStatus === 'not-available' ? (
                               <>
-                                <CheckCircle2 size={13} className="text-emerald-400" />
-                                <span>Up to Date (v{appVersion})</span>
+                                <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
+                                <span className="truncate">Up to Date</span>
                               </>
                             ) : updateStatus === 'checking' ? (
                               <>
-                                <RefreshCw size={12} className="animate-spin text-white" />
-                                <span>Checking Server...</span>
+                                <RefreshCw size={12} className="animate-spin text-white shrink-0" />
+                                <span className="truncate">Checking...</span>
                               </>
                             ) : (
                               <>
-                                <RefreshCw size={12} className="text-white" />
-                                <span>Check Updates</span>
+                                <RefreshCw size={12} className="text-white shrink-0" />
+                                <span className="truncate">Check Updates</span>
                               </>
                             )}
                           </motion.button>
@@ -5981,13 +5983,13 @@ function App() {
                           </button>
                         </div>
 
-                        {/* Middle: Centered Storage Breakdown (Responsive, Zero Overlap) */}
-                        <div className="flex items-center justify-center min-w-0 max-w-full order-last lg:order-none w-full lg:w-auto no-drag">
+                        {/* Middle: Centered Storage Breakdown (Exact Original Size & Labels, Never Shifts) */}
+                        <div className="flex items-center justify-center min-w-0 no-drag">
                           <motion.button
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
+                            whileHover={{ scale: 1.03 }}
+                            whileTap={{ scale: 0.97 }}
                             onClick={() => setShowStorageModal(true)}
-                            className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer max-w-full overflow-hidden ${storageInfo.isFull
+                            className={`flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${storageInfo.isFull
                                 ? 'bg-rose-500/25 border-rose-500 text-rose-300 animate-pulse shadow-[0_0_15px_rgba(244,63,94,0.4)]'
                                 : storageInfo.isFilling
                                   ? 'bg-amber-500/20 border-amber-500/50 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.3)]'
@@ -5996,23 +5998,23 @@ function App() {
                             title="Click to view software storage, user data breakdown, and manage disk space"
                           >
                             <HardDrive size={13} className={`shrink-0 ${storageInfo.isFull ? 'text-rose-400 animate-bounce' : storageInfo.isFilling ? 'text-amber-400' : 'text-cyan-400'}`} />
-                            <div className="flex items-center gap-1.5 sm:gap-2 font-medium whitespace-nowrap">
+                            <div className="flex items-center gap-2 font-medium whitespace-nowrap">
                               <div className="flex items-center gap-1">
-                                <span className="text-[10px] uppercase font-bold text-white/50 tracking-wider">SW:</span>
+                                <span className="text-[10px] uppercase font-bold text-white/50 tracking-wider">Software:</span>
                                 <span className="text-[11px] text-cyan-300 font-mono font-bold">{storageInfo.softwareStorageFormatted || '830 MB'}</span>
                               </div>
 
-                              <span className="h-3.5 w-px bg-white/20 shrink-0" />
+                              <span className="h-3.5 w-px bg-white/20 mx-0.5 shrink-0" />
 
                               <div className="flex items-center gap-1">
-                                <span className="text-[10px] uppercase font-bold text-white/50 tracking-wider">Data:</span>
+                                <span className="text-[10px] uppercase font-bold text-white/50 tracking-wider">User Data:</span>
                                 <span className="text-[11px] text-emerald-400 font-mono font-bold">{storageInfo.userDataStorageFormatted || '45 MB'}</span>
                               </div>
 
-                              <span className="h-3.5 w-px bg-white/20 shrink-0" />
+                              <span className="h-3.5 w-px bg-white/20 mx-0.5 shrink-0" />
 
                               <div className="flex items-center gap-1">
-                                <span className="text-[10px] uppercase font-bold text-white/50 tracking-wider">Free:</span>
+                                <span className="text-[10px] uppercase font-bold text-white/50 tracking-wider">Disk Free:</span>
                                 <span className={`text-[11px] font-mono font-bold ${storageInfo.isFull ? 'text-rose-400' : storageInfo.isFilling ? 'text-amber-300' : 'text-white/80'}`}>
                                   {storageInfo.freeStorageGB} GB
                                 </span>
@@ -6020,20 +6022,20 @@ function App() {
                             </div>
 
                             {storageInfo.isFilling && !storageInfo.isFull && (
-                              <span className="px-1.5 py-0.5 text-[9px] font-bold bg-amber-500/30 text-amber-200 border border-amber-400/40 rounded-full animate-pulse shrink-0">
-                                {storageInfo.usedPercent}%
+                              <span className="px-1.5 py-0.5 text-[9px] font-bold bg-amber-500/30 text-amber-200 border border-amber-400/40 rounded-full animate-pulse ml-1 shrink-0">
+                                {storageInfo.usedPercent}% Used
                               </span>
                             )}
                             {storageInfo.isFull && (
-                              <span className="px-1.5 py-0.5 text-[9px] font-black bg-rose-500/40 text-rose-200 border border-rose-400/50 rounded-full animate-pulse shrink-0">
-                                FULL
+                              <span className="px-1.5 py-0.5 text-[9px] font-black bg-rose-500/40 text-rose-200 border border-rose-400/50 rounded-full animate-pulse ml-1 shrink-0">
+                                100% FULL
                               </span>
                             )}
                           </motion.button>
                         </div>
 
                         {/* Right: Info, Settings & Primary START INTERVIEW CTA */}
-                        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 no-drag">
+                        <div className="flex items-center gap-2.5 shrink-0 no-drag">
 
                           <button
                             onClick={() => setShowInfo(!showInfo)}
@@ -11332,7 +11334,7 @@ function App() {
                 </h2>
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/50 border border-cyan-500/30 text-cyan-300 font-mono text-xs font-semibold mb-6">
                   <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-                  Target Release: Version {updateInfo.version || '6.0.1'}
+                  Target Release: Version {updateInfo.version || '6.0.2'}
                 </div>
 
                 <div className="w-full space-y-4">

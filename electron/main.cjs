@@ -1041,7 +1041,15 @@ async function downloadReleaseAssetDirect(latestVersion) {
     : `${GITHUB_API_BASE}/releases/tags/${tag}`;
 
   try {
-    const release = await fetchJson(apiUrl);
+    let release = null;
+    try {
+      release = await fetchJson(apiUrl);
+    } catch {
+      release = null;
+    }
+    if ((!release || !release.assets || release.assets.length === 0) && tag !== 'latest') {
+      release = await fetchJson(`${GITHUB_API_BASE}/releases/latest`);
+    }
     if (!release || !release.assets || release.assets.length === 0) {
       throw new Error('No binary release assets found for ' + tag);
     }

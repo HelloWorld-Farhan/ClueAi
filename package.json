@@ -1,7 +1,7 @@
 {
   "name": "clueai",
   "private": true,
-  "version": "6.0.1",
+  "version": "6.0.2",
   "description": "Clue AI - The Ultimate AI Interview Assistant",
   "author": "Farhan Khalid <farhankhalid17968@gmail.com>",
   "type": "module",
