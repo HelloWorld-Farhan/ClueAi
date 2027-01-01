@@ -20,8 +20,8 @@ let currentDeepseekIndex = 0;
 let currentGlmIndex = 0;
 
 export function initAIClient(
-  provider: 'groq' | 'gemini-flash' | 'claude' | 'chatgpt' | 'deepseek' | 'glm', 
-  groqKeys: string[], 
+  provider: 'groq' | 'gemini-flash' | 'claude' | 'chatgpt' | 'deepseek' | 'glm',
+  groqKeys: string[],
   geminiKeys: string[],
   claudeKeys?: TimedApiKey[],
   chatgptKeys?: TimedApiKey[],
@@ -29,7 +29,7 @@ export function initAIClient(
   glmKeys?: TimedApiKey[]
 ) {
   currentProvider = provider;
-  
+
   groqClients = groqKeys.filter(k => k.trim()).map(key => new OpenAI({
     apiKey: key.trim(),
     baseURL: AI_ENDPOINTS.groqBase,
@@ -39,16 +39,16 @@ export function initAIClient(
 
   geminiApiKeys = geminiKeys.filter(k => k.trim());
   currentGeminiIndex = 0;
-  
+
   claudeApiKeys = (claudeKeys || []).map(k => k.key.trim()).filter(Boolean);
   currentClaudeIndex = 0;
-  
+
   chatgptClients = (chatgptKeys || []).map(k => k.key.trim()).filter(Boolean).map(key => new OpenAI({
     apiKey: key,
     dangerouslyAllowBrowser: true,
   }));
   currentChatgptIndex = 0;
-  
+
   deepseekClients = (deepseekKeys || []).map(k => k.key.trim()).filter(Boolean).map(key => new OpenAI({
     apiKey: key,
     baseURL: AI_ENDPOINTS.deepseekBase,
@@ -75,15 +75,15 @@ export function switchProvider(provider: 'groq' | 'gemini-flash' | 'claude' | 'c
 }
 
 export async function getInterviewAnswer(
-  transcript: string, 
-  resumeText1: string, 
+  transcript: string,
+  resumeText1: string,
   resumeText2: string,
   resumePriority: number,
   personalContext: string,
-  interviewTitle: string, 
+  interviewTitle: string,
   imageArray: string[],
-  onChunk: (chunk: string) => void, 
-  onStart: (info: {provider: string, index: number}) => void = () => {},
+  onChunk: (chunk: string) => void,
+  onStart: (info: { provider: string, index: number }) => void = () => { },
   abortSignal?: AbortSignal,
   preferredCodeLanguage: string = 'Java'
 ) {
@@ -95,7 +95,7 @@ export async function getInterviewAnswer(
 
   try {
     let contextPrompt = '';
-    
+
     const truncate = (text: string, maxLen: number) => text && text.length > maxLen ? text.slice(0, maxLen) + '...' : text || '';
     const safePersonalContext = truncate(personalContext, 2000);
     const safeResume1 = truncate(resumeText1, 4000);
@@ -118,7 +118,7 @@ export async function getInterviewAnswer(
     }
 
     const isShortFormat = currentProvider === 'claude' || currentProvider === 'chatgpt';
-    const explanationLength = isShortFormat 
+    const explanationLength = isShortFormat
       ? "- Provide a concise, short-to-medium explanation to save time. DO NOT give long, rambling monologues."
       : "- You MUST provide a perfectly human-like, 100% complete, and extremely detailed long answer. Ensure maximum accuracy.";
 
@@ -161,8 +161,8 @@ CRITICAL CONTEXT RULE: You MUST act as an expert on the provided documents. ONLY
 When asked about yourself, ACT AS THIS PERSON. Use the specific name, education, tools, and past projects from the context. Do NOT give a meta-answer.${contextPrompt}`;
 
     const MAX_TRANSCRIPT_LENGTH = 8000;
-    const safeTranscript = transcript.length > MAX_TRANSCRIPT_LENGTH 
-      ? "..." + transcript.slice(-MAX_TRANSCRIPT_LENGTH) 
+    const safeTranscript = transcript.length > MAX_TRANSCRIPT_LENGTH
+      ? "..." + transcript.slice(-MAX_TRANSCRIPT_LENGTH)
       : transcript;
 
     let userPrompt = `Interview transcript so far:\n${safeTranscript}\n\nRespond directly to the interviewer as the candidate. Speak your answer now:`;
@@ -174,7 +174,7 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
       const messages: any[] = [
         { role: 'system', content: systemPrompt },
       ];
-      
+
       if (hasImages) {
         const contentArr: any[] = [{ type: 'text', text: userPrompt }];
         imageArray.forEach(img => {
@@ -202,19 +202,19 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
         'openai/gpt-oss-120b',
         'qwen/qwen3.8-27b'
       ];
-      
+
       const modelsToTry = hasImages ? groqVisionModels : groqTextModels;
       let stream: any = null;
       let lastGroqError: any = null;
 
       const maxKeyAttempts = Math.min(15, groqClients.length);
-      
+
       for (let attempt = 0; attempt < maxKeyAttempts; attempt++) {
         if (abortSignal?.aborted) return;
         const client = groqClients[currentGroqIndex];
         const usedIndex = currentGroqIndex;
         currentGroqIndex = (currentGroqIndex + 1) % groqClients.length;
-        
+
         onStart({ provider: 'Groq', index: usedIndex + 1 });
         let keySuccess = false;
 
@@ -227,7 +227,7 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
             if (hasImages) {
               try {
                 if (typeof AbortSignal.any === 'function') {
-                  modelSignal = abortSignal 
+                  modelSignal = abortSignal
                     ? AbortSignal.any([abortSignal, AbortSignal.timeout(12000)])
                     : AbortSignal.timeout(12000);
                 } else {
@@ -253,11 +253,11 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
             console.warn(`Groq model ${modelName} Key #${usedIndex + 1} failed.`, err?.message);
             if (err?.status === 429 || err?.message?.includes('429')) {
               console.warn(`Rate limit on Key #${usedIndex + 1}. Rotating...`);
-              break; 
+              break;
             }
           }
         }
-        
+
         if (keySuccess) break;
       }
 
@@ -293,11 +293,11 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
         const key = geminiApiKeys[currentGeminiIndex];
         const usedIndex = currentGeminiIndex;
         currentGeminiIndex = (currentGeminiIndex + 1) % geminiApiKeys.length;
-        
+
         onStart({ provider: 'Gemini Flash', index: usedIndex + 1 });
-        
+
         const url = `${AI_ENDPOINTS.geminiBase}:streamGenerateContent?alt=sse&key=${key.trim()}`;
-        
+
         try {
           const response = await fetch(url, {
             signal: abortSignal,
@@ -318,7 +318,7 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
           const reader = response.body?.getReader();
           const decoder = new TextDecoder('utf-8');
           let buffer = '';
-          
+
           while (reader) {
             if (abortSignal?.aborted) {
               reader.cancel();
@@ -327,12 +327,12 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
             const { done, value } = await reader.read();
             if (done) break;
             buffer += decoder.decode(value, { stream: true });
-            
+
             let nlIndex;
             while ((nlIndex = buffer.indexOf('\n')) !== -1) {
               const line = buffer.slice(0, nlIndex);
               buffer = buffer.slice(nlIndex + 1);
-              
+
               if (line.startsWith('data: ')) {
                 const dataStr = line.slice(6).trim();
                 if (dataStr === '[DONE]') continue;
@@ -423,7 +423,7 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
           const reader = response.body?.getReader();
           const decoder = new TextDecoder('utf-8');
           let buffer = '';
-          
+
           while (reader) {
             if (abortSignal?.aborted) {
               reader.cancel();
@@ -432,12 +432,12 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
             const { done, value } = await reader.read();
             if (done) break;
             buffer += decoder.decode(value, { stream: true });
-            
+
             let nlIndex;
             while ((nlIndex = buffer.indexOf('\n')) !== -1) {
               const line = buffer.slice(0, nlIndex);
               buffer = buffer.slice(nlIndex + 1);
-              
+
               if (line.startsWith('data: ')) {
                 const dataStr = line.slice(6).trim();
                 if (dataStr === '[DONE]') continue;
@@ -446,7 +446,7 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
                   if (data.type === 'content_block_delta' && data.delta?.text) {
                     onChunk(data.delta.text);
                   }
-                } catch {}
+                } catch { }
               }
             }
           }
@@ -467,14 +467,14 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
       const clientObj = glmClients[currentGlmIndex];
       const usedIndex = currentGlmIndex;
       currentGlmIndex = (currentGlmIndex + 1) % glmClients.length;
-      
+
       onStart({ provider: clientObj.model === 'glm-4' ? 'GLM-4 (Zhipu)' : 'Llama 3 70B (NVIDIA)', index: usedIndex + 1 });
 
       const messages: any[] = [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt }
       ];
-      
+
       if (imageArray && imageArray.length > 0) {
         messages[1].content = [{ type: 'text', text: userPrompt }];
         imageArray.forEach(img => {
@@ -500,19 +500,19 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
       const isChatGPT = effectiveProvider === 'chatgpt';
       const clients = isChatGPT ? chatgptClients : deepseekClients;
       const currentIndex = isChatGPT ? currentChatgptIndex : currentDeepseekIndex;
-      
+
       const client = clients[currentIndex];
       const usedIndex = currentIndex;
-      
+
       if (isChatGPT) currentChatgptIndex = (currentChatgptIndex + 1) % clients.length;
       else currentDeepseekIndex = (currentDeepseekIndex + 1) % clients.length;
-      
+
       onStart({ provider: isChatGPT ? 'ChatGPT (GPT-4o)' : 'DeepSeek Coder', index: usedIndex + 1 });
 
       const messages: any[] = [
         { role: 'system', content: systemPrompt },
       ];
-      
+
       if (imageArray && imageArray.length > 0) {
         const contentArr: any[] = [{ type: 'text', text: userPrompt }];
         imageArray.forEach(img => {
@@ -522,9 +522,9 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
       } else {
         messages.push({ role: 'user', content: userPrompt });
       }
-      
+
       const modelName = isChatGPT ? 'gpt-4o' : 'deepseek-chat';
-      
+
       const stream = await client.chat.completions.create({
         model: modelName,
         messages,
@@ -532,7 +532,7 @@ When asked about yourself, ACT AS THIS PERSON. Use the specific name, education,
         temperature: 0.4,
         max_tokens: 4096,
       });
-      
+
       for await (const chunk of stream) {
         if (abortSignal?.aborted) return;
         const content = chunk.choices[0]?.delta?.content || '';
@@ -575,7 +575,7 @@ CRITICAL RULE: You MUST output ONLY the translated code. Do NOT output any expla
       ];
       const client = groqClients[currentGroqIndex];
       currentGroqIndex = (currentGroqIndex + 1) % groqClients.length;
-      
+
       const stream = await client.chat.completions.create({
         model: 'openai/gpt-oss-20b',
         messages,
@@ -591,7 +591,7 @@ CRITICAL RULE: You MUST output ONLY the translated code. Do NOT output any expla
     } else if (effectiveProvider === 'gemini-flash' && geminiApiKeys.length > 0) {
       const apiKey = geminiApiKeys[currentGeminiIndex];
       currentGeminiIndex = (currentGeminiIndex + 1) % geminiApiKeys.length;
-      
+
       const response = await fetch(`${AI_ENDPOINTS.geminiBase}:streamGenerateContent?key=${apiKey}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -601,7 +601,7 @@ CRITICAL RULE: You MUST output ONLY the translated code. Do NOT output any expla
         })
       });
       if (!response.ok) throw new Error(`Gemini API Error: ${response.status}`);
-      
+
       const reader = response.body?.getReader();
       const decoder = new TextDecoder('utf-8');
       let buffer = '';
@@ -610,7 +610,7 @@ CRITICAL RULE: You MUST output ONLY the translated code. Do NOT output any expla
         const { done, value } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        
+
         let nlIndex;
         while ((nlIndex = buffer.indexOf('\n')) !== -1) {
           const line = buffer.slice(0, nlIndex);
@@ -623,14 +623,14 @@ CRITICAL RULE: You MUST output ONLY the translated code. Do NOT output any expla
               if (data.candidates && data.candidates[0]?.content?.parts[0]?.text) {
                 onChunk(data.candidates[0].content.parts[0].text);
               }
-            } catch {}
+            } catch { }
           }
         }
       }
     } else if (effectiveProvider === 'claude' && claudeApiKeys.length > 0) {
       const key = claudeApiKeys[currentClaudeIndex];
       currentClaudeIndex = (currentClaudeIndex + 1) % claudeApiKeys.length;
-      
+
       const response = await fetch(AI_ENDPOINTS.anthropicMessages, {
         method: 'POST',
         headers: {
@@ -648,7 +648,7 @@ CRITICAL RULE: You MUST output ONLY the translated code. Do NOT output any expla
         })
       });
       if (!response.ok) throw new Error(`Claude API Error: ${response.status}`);
-      
+
       const reader = response.body?.getReader();
       const decoder = new TextDecoder('utf-8');
       let buffer = '';
@@ -657,7 +657,7 @@ CRITICAL RULE: You MUST output ONLY the translated code. Do NOT output any expla
         const { done, value } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        
+
         let nlIndex;
         while ((nlIndex = buffer.indexOf('\n')) !== -1) {
           const line = buffer.slice(0, nlIndex);
@@ -670,14 +670,14 @@ CRITICAL RULE: You MUST output ONLY the translated code. Do NOT output any expla
               if (data.type === 'content_block_delta' && data.delta?.text) {
                 onChunk(data.delta.text);
               }
-            } catch {}
+            } catch { }
           }
         }
       }
     } else if (effectiveProvider === 'glm' && glmClients.length > 0) {
       const clientObj = glmClients[currentGlmIndex];
       currentGlmIndex = (currentGlmIndex + 1) % glmClients.length;
-      
+
       const stream = await clientObj.client.chat.completions.create({
         model: clientObj.model,
         messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }],
@@ -694,11 +694,11 @@ CRITICAL RULE: You MUST output ONLY the translated code. Do NOT output any expla
       const isChatGPT = effectiveProvider === 'chatgpt';
       const clients = isChatGPT ? chatgptClients : deepseekClients;
       const currentIndex = isChatGPT ? currentChatgptIndex : currentDeepseekIndex;
-      
+
       const client = clients[currentIndex];
       if (isChatGPT) currentChatgptIndex = (currentChatgptIndex + 1) % clients.length;
       else currentDeepseekIndex = (currentDeepseekIndex + 1) % clients.length;
-      
+
       const modelName = isChatGPT ? 'gpt-4o' : 'deepseek-chat';
       const stream = await client.chat.completions.create({
         model: modelName,
@@ -707,7 +707,7 @@ CRITICAL RULE: You MUST output ONLY the translated code. Do NOT output any expla
         temperature: 0.1,
         max_tokens: 4096,
       });
-      
+
       for await (const chunk of stream) {
         if (abortSignal?.aborted) return;
         const content = chunk.choices[0]?.delta?.content || '';

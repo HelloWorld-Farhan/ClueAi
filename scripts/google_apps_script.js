@@ -19,7 +19,7 @@
 const SUPPORT_EMAIL = "clueai.support@gmail.com";
 const DEVELOPER_EMAIL = "farhankhalid17968@gmail.com";
 const PORTFOLIO_URL = "https://farhan-khalid-portfolio.vercel.app/";
-const BASE_FALLBACK_VERSION = "6.0.3";
+const BASE_FALLBACK_VERSION = "6.1.0";
 const DEFAULT_VERSION = BASE_FALLBACK_VERSION;
 
 /**
@@ -185,6 +185,12 @@ function getRegisteredUsers() {
  */
 function getEmailLayout(opts) {
   opts = opts || {};
+  const isDarkTheme = (opts.theme || '').toLowerCase() === 'dark';
+  const pageBg = isDarkTheme ? '#070913' : '#f1f5f9';
+  const cardBg = isDarkTheme ? '#0e1322' : '#ffffff';
+  const cardBorder = isDarkTheme ? '#1e293b' : '#e2e8f0';
+  const headingColor = isDarkTheme ? '#f8fafc' : '#0f172a';
+  const dividerColor = isDarkTheme ? '#1e293b' : '#f1f5f9';
   const version = getDynamicAppVersion(opts.appVersion);
   const year = new Date().getFullYear();
   const heroGradient = opts.heroGradient || "linear-gradient(135deg,#3b82f6 0%,#2563eb 50%,#1d4ed8 100%)";
@@ -210,14 +216,14 @@ function getEmailLayout(opts) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
-<meta name="color-scheme" content="light dark">
-<meta name="supported-color-schemes" content="light dark">
+<meta name="color-scheme" content="${isDarkTheme ? 'dark light' : 'light dark'}">
+<meta name="supported-color-schemes" content="${isDarkTheme ? 'dark light' : 'light dark'}">
 <title>${headline} - Clue AI</title>
 <style>
   body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
   table,td{mso-table-lspace:0pt;mso-table-rspace:0pt}
   img{-ms-interpolation-mode:bicubic;border:0;outline:none;text-decoration:none}
-  body{margin:0!important;padding:0!important;width:100%!important;background:#f1f5f9}
+  body{margin:0!important;padding:0!important;width:100%!important;background:${pageBg}}
   a{text-decoration:none}
   @media only screen and (max-width:620px){
     .container{width:100%!important}
@@ -228,18 +234,18 @@ function getEmailLayout(opts) {
   }
 </style>
 </head>
-<body style="margin:0;padding:0;background-color:#f1f5f9;">
+<body style="margin:0;padding:0;background-color:${pageBg};">
  
 <!-- hidden preview text -->
 <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;color:#070a10;">
   ${previewText}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
 </div>
  
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f5f9" style="background-color:#f1f5f9;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${pageBg}" style="background-color:${pageBg};">
 <tr><td align="center" style="padding:28px 12px;">
  
   <!-- ============ CONTAINER ============ -->
-  <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:600px;max-width:600px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:24px;overflow:hidden;">
+  <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${cardBg}" style="width:600px;max-width:600px;background-color:${cardBg};border:1px solid ${cardBorder};border-radius:24px;overflow:hidden;">
  
     <!-- accent line -->
     <tr><td height="4" bgcolor="#22d3ee" style="height:4px;line-height:4px;font-size:0;background-color:#0284c7;background-image:${accentGradient};border-radius:24px 24px 0 0;">&nbsp;</td></tr>
@@ -255,7 +261,7 @@ function getEmailLayout(opts) {
                   <td width="38" height="38" align="center" valign="middle" style="width:38px;height:38px;padding:0;">
                     <img src="https://cdn.jsdelivr.net/gh/HelloWorld-Farhan/ClueAi@main/public/logo.png" width="38" height="38" alt="Clue AI Logo" style="display:block;width:38px;height:38px;border-radius:12px;object-fit:cover;border:1px solid #cbd5e1;box-shadow:0 2px 8px rgba(0,0,0,0.06);" />
                   </td>
-                  <td style="padding-left:12px;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:21px;font-weight:800;color:#0f172a;letter-spacing:.2px;">Clue <span style="color:#0284c7;">AI</span></td>
+                  <td style="padding-left:12px;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:21px;font-weight:800;color:${headingColor};letter-spacing:.2px;">Clue <span style="color:#0284c7;">AI</span></td>
                 </tr>
               </table>
             </td>
@@ -266,7 +272,7 @@ function getEmailLayout(opts) {
         </table>
       </td>
     </tr>
-    <tr><td style="padding:0 28px;" class="px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td height="1" bgcolor="#f1f5f9" style="height:1px;line-height:1px;font-size:0;background-color:#f1f5f9;">&nbsp;</td></tr></table></td></tr>
+    <tr><td style="padding:0 28px;" class="px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td height="1" bgcolor="${dividerColor}" style="height:1px;line-height:1px;font-size:0;background-color:${dividerColor};">&nbsp;</td></tr></table></td></tr>
  
     <!-- ============ HERO CARD ============ -->
     <tr>
@@ -877,6 +883,7 @@ function doPost(e) {
 
       const exportEmailHtml = getEmailLayout({
         appVersion: appVersion,
+        theme: data.theme || 'light',
         heroChip: "● Interview Session Export",
         headline: sessionName,
         subheadline: `Hi ${userName}, here is your exported session report with AI solutions & code.`,

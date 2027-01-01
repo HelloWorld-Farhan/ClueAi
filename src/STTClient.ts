@@ -2,21 +2,25 @@ import { AI_ENDPOINTS } from './config';
 
 let groqApiKeys: string[] = [];
 let geminiApiKeys: string[] = [];
+let openaiApiKeys: string[] = [];
 let currentGroqIndex = 0;
 let currentGeminiIndex = 0;
+let currentOpenaiIndex = 0;
 
 export async function initSTT(onProgress: (info: any) => void) {
   // We no longer need to download a heavy local model!
-  // We use cloud STT (Groq Whisper or Gemini Flash) for instant transcription.
+  // We use cloud STT (Groq Whisper, OpenAI Whisper, or Gemini Flash) for instant transcription.
   onProgress({ status: 'done' });
   return true;
 }
 
-export function setSTTApiKey(keys: string[], geminiKeys: string[] = []) {
+export function setSTTApiKey(keys: string[], geminiKeys: string[] = [], openaiKeys: string[] = []) {
   groqApiKeys = keys.filter(k => k.trim());
   geminiApiKeys = geminiKeys.filter(k => k.trim());
+  openaiApiKeys = openaiKeys.filter(k => k.trim());
   currentGroqIndex = 0;
   currentGeminiIndex = 0;
+  currentOpenaiIndex = 0;
 }
 
 function blobToBase64(blob: Blob): Promise<string> {
@@ -36,8 +40,39 @@ export function getSTTKeyStats() {
   return {
     groqCount: groqApiKeys.length,
     geminiCount: geminiApiKeys.length,
-    totalCount: groqApiKeys.length + geminiApiKeys.length
+    openaiCount: openaiApiKeys.length,
+    totalCount: groqApiKeys.length + geminiApiKeys.length + openaiApiKeys.length
   };
+}
+
+async function transcribeWithOpenAI(wavBlob: Blob, promptString: string): Promise<string> {
+  if (openaiApiKeys.length === 0) return '';
+  let attempts = 0;
+  while (attempts < openaiApiKeys.length) {
+    const apiKey = openaiApiKeys[currentOpenaiIndex];
+    currentOpenaiIndex = (currentOpenaiIndex + 1) % openaiApiKeys.length;
+    attempts++;
+    try {
+      const formData = new FormData();
+      formData.append('file', wavBlob, 'audio.wav');
+      formData.append('model', 'whisper-1');
+      formData.append('language', 'en');
+      formData.append('temperature', '0');
+      if (promptString) formData.append('prompt', promptString);
+      const res = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${apiKey.trim()}` },
+        body: formData,
+      });
+      if (res.status === 429 || res.status === 401 || res.status === 403) continue;
+      if (!res.ok) continue;
+      const data = await res.json();
+      return (data.text || '').trim();
+    } catch {
+      continue;
+    }
+  }
+  return '';
 }
 
 async function transcribeWithGemini(wavBlob: Blob): Promise<string> {
@@ -137,12 +172,15 @@ function encodeWAV(samples: Float32Array, sampleRate: number = 16000) {
 }
 
 export async function transcribeAudioChunk(audioData: Float32Array, contextText: string = ''): Promise<string> {
-  if (groqApiKeys.length === 0 && geminiApiKeys.length === 0) return '';
+  if (groqApiKeys.length === 0 && geminiApiKeys.length === 0 && openaiApiKeys.length === 0) return '';
   if (audioData.length === 0) return '';
 
   try {
     const wavBlob = encodeWAV(audioData, 16000);
     let text = '';
+    const promptString = (contextText && contextText.trim().length > 0)
+      ? contextText.trim().slice(-150)
+      : "Verbatim technical interview transcription of both interviewer and candidate voices. Capture complete questions, code terms, frameworks, and sentences accurately without truncating words.";
 
     if (groqApiKeys.length > 0) {
       const formData = new FormData();
@@ -150,14 +188,6 @@ export async function transcribeAudioChunk(audioData: Float32Array, contextText:
       formData.append('model', 'whisper-large-v3-turbo');
       formData.append('language', 'en'); 
       formData.append('temperature', '0.0');
-      
-      // Verbatim multi-speaker interview prompt: Captures both remote meeting interviewer & local speaker accurately
-      let promptString = "Verbatim technical interview transcription of both interviewer and candidate voices. Capture complete questions, code terms, frameworks, and sentences accurately without truncating words.";
-      if (contextText && contextText.trim().length > 0 && contextText.length < 250) {
-        // Only use context if it's a specific, targeted short snippet
-        promptString = contextText.trim().slice(0, 120);
-      }
-      
       formData.append('prompt', promptString);
 
       // Multi-Key Round Robin with automatic 429/401 failover
@@ -197,7 +227,15 @@ export async function transcribeAudioChunk(audioData: Float32Array, contextText:
         }
       }
 
-      if (!success && geminiApiKeys.length > 0) {
+      if (!success && openaiApiKeys.length > 0) {
+        text = await transcribeWithOpenAI(wavBlob, promptString);
+      }
+      if (!text && !success && geminiApiKeys.length > 0) {
+        text = await transcribeWithGemini(wavBlob);
+      }
+    } else if (openaiApiKeys.length > 0) {
+      text = await transcribeWithOpenAI(wavBlob, promptString);
+      if (!text && geminiApiKeys.length > 0) {
         text = await transcribeWithGemini(wavBlob);
       }
     } else if (geminiApiKeys.length > 0) {
@@ -242,12 +280,7 @@ export async function transcribeAudioChunk(audioData: Float32Array, contextText:
     }
 
     // Check for purely non-alphanumeric or bracketed/asterisk hallucinations (e.g. *sigh*, [music], ., !)
-    if (/^[\*\(\[].*[\*\)\]]$/.test(text) || !/[a-zA-Z0-9]/.test(text) || lowerText.length <= 1) {
-      return '';
-    }
-    
-    // If it's a single word and very short, it's often a hallucination when surrounded by silence
-    if (text.split(/\s+/).length === 1 && text.length < 3 && !/^[A-Z0-9]+$/.test(text)) {
+    if (/^[\*\(\[].*[\*\)\]]$/.test(text) || !/[a-zA-Z0-9]/.test(text) || lowerText.length < 1) {
       return '';
     }
 
