@@ -9096,4 +9096,2550 @@ function App() {
                                       if (updateStatus === 'idle') handleCheckForUpdates();
                                     }}
                                     className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer ${updateStatus === 'available' || updateStatus === 'downloaded'
-... [truncated for diff preview]
+                                      ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-white hover:scale-105 active:scale-95 animate-pulse border border-emerald-400/50 shadow-[0_0_15px_rgba(16,185,129,0.35)]'
+                                      : 'bg-white/10 hover:bg-white/20 text-white border border-white/10 hover:border-cyan-400/40'
+                                      }`}
+                                  >
+                                    <Sparkles size={13} />
+                                    <span>{updateStatus === 'available' || updateStatus === 'downloaded' ? 'View & Install Update' : 'Check for Updates'}</span>
+                                  </button>
+                                </div>
+                              </div>
+                            </section>
+
+                            {/* Display */}
+                            <section className="pb-10">
+                              <h3 className="text-sm font-bold text-brand-subtext uppercase tracking-wider mb-4 flex items-center gap-2"><LayoutPanelTop size={16} /> Display Settings</h3>
+                              <div className="grid grid-cols-2 gap-6 bg-brand-card p-5 rounded-2xl border border-brand-border">
+                                <div>
+                                  <label className="block text-xs font-bold text-brand-subtext uppercase mb-3">Window Opacity ({Math.round(opacity * 100)}%)</label>
+                                  <input type="range" min="0.2" max="1.0" step="0.05" value={opacity} onChange={(e) => setOpacity(parseFloat(e.target.value))} className="w-full accent-brand-accent" />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-bold text-brand-subtext uppercase mb-3">Layout Style</label>
+                                  <button onClick={() => setLayout(layout === 'vertical' ? 'horizontal' : 'vertical')} className="w-full bg-brand-secondary border border-brand-border hover:bg-white/10 py-2.5 rounded-lg text-xs font-bold text-brand-text transition-all">Toggle Vertical / Horizontal</button>
+                                </div>
+                              </div>
+                            </section>
+                          </div>
+                        </div>
+                      </motion.div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Audio Error Modal */}
+                {showAudioErrorModal && (
+                  <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+                    <div className="bg-brand-bg rounded-2xl w-full max-w-md shadow-2xl border border-rose-500/50 flex flex-col overflow-hidden relative">
+                      <div className="bg-rose-500/10 p-6 flex flex-col items-center text-center border-b border-rose-500/20">
+                        <div className="w-16 h-16 bg-rose-500/20 rounded-full flex items-center justify-center mb-4">
+                          <AlertTriangle size={32} className="text-rose-500" />
+                        </div>
+                        <h2 className="text-xl font-black text-rose-500 uppercase tracking-wide mb-2">Critical Audio Error</h2>
+                        <p className="text-brand-subtext text-sm mb-4 leading-relaxed">
+                          Your microphone is currently {sysMicMuted ? 'muted' : `too quiet (Volume: ${sysMicVolume}%)`}.
+                          <br /><br />
+                          The AI will not be able to hear you properly during the interview. Please adjust your system settings.
+                        </p>
+                        <button
+                          onClick={() => {
+                            setShowAudioErrorModal(false);
+                            minimizeApp();
+                            setTimeout(() => {
+                              try {
+                                const { exec } = (window as any).require('child_process');
+                                exec('powershell -Command "Start-Process \'ms-settings:sound\' -WindowStyle Maximized"');
+                              } catch (e) {
+                                shell.openExternal('ms-settings:sound');
+                              }
+                            }, 500);
+                          }}
+                          className="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold py-3 rounded-lg shadow-lg shadow-rose-500/20 transition-all uppercase tracking-widest text-sm"
+                        >
+                          Correct It Now
+                        </button>
+                      </div>
+                      <button
+                        onClick={() => setShowAudioErrorModal(false)}
+                        className="absolute top-3 right-3 p-1.5 bg-black/20 hover:bg-black/40 rounded-lg text-white/50 hover:text-white transition-colors"
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Dashboard Empty State with Scroll-Collapsing Top Sections */}
+                {!isRecording && (
+                  <div className="flex-1 min-h-0 flex flex-col mt-2 px-2 pb-4 overflow-hidden">
+                    {/* Upper Two Sections with Smooth Scroll-Collapse Transition */}
+                    <motion.div
+                      animate={{
+                        height: isHistoryScrolled ? 74 : 205,
+                        marginBottom: isHistoryScrolled ? 10 : 18
+                      }}
+                      transition={{ type: "spring", stiffness: 380, damping: 28 }}
+                      className="grid grid-cols-2 gap-4 shrink-0 overflow-hidden"
+                    >
+                      {/* Card 1: Farhan Khalid Portfolio Card */}
+                      <div className="bg-gradient-to-br from-blue-600 to-blue-800 rounded-2xl px-5 py-3 relative overflow-hidden shadow-lg border border-blue-500/30 flex flex-col justify-center text-center cursor-default h-full transition-all">
+                        <div className="absolute -top-12 -right-12 w-28 h-28 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none" />
+                        {!isHistoryScrolled ? (
+                          <>
+                            <h2 className="text-2xl font-bold text-white mb-1.5 tracking-tight">Made by Farhan Khalid</h2>
+                            <p className="text-blue-100/80 text-xs mb-4 leading-relaxed font-medium">Developer & Engineer<br />Development driven by real users • Faster iteration on features</p>
+                            <button onClick={() => { ipcRenderer.invoke('minimize-window'); shell.openExternal(PORTFOLIO_URL); }} className="bg-[#FDE047] text-yellow-900 px-5 py-2 rounded-full font-bold text-xs shadow-md flex items-center justify-center gap-2 hover:bg-yellow-300 hover:scale-105 active:scale-95 transition-all self-center cursor-pointer">✨ View Portfolio &rarr;</button>
+                          </>
+                        ) : (
+                          <div className="flex items-center justify-between w-full px-2">
+                            <div className="text-left">
+                              <h2 className="text-sm font-black text-white tracking-tight flex items-center gap-2">
+                                <span>Made by Farhan Khalid</span>
+                                <span className="px-2 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-normal">Engineer</span>
+                              </h2>
+                              <p className="text-blue-200/80 text-[11px] mt-0.5">Development driven by real users</p>
+                            </div>
+                            <button onClick={() => { ipcRenderer.invoke('minimize-window'); shell.openExternal(PORTFOLIO_URL); }} className="bg-[#FDE047] text-yellow-900 px-3.5 py-1.5 rounded-full font-bold text-[11px] shadow flex items-center gap-1.5 hover:bg-yellow-300 hover:scale-105 active:scale-95 transition-all cursor-pointer">✨ Portfolio &rarr;</button>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Card 2: Interview and Notes Reminder Card */}
+                      <div className="bg-gradient-to-br from-blue-500 to-blue-700 rounded-2xl px-5 py-3 relative overflow-hidden shadow-lg border border-blue-400/30 flex flex-col justify-center cursor-default h-full transition-all">
+                        {!isHistoryScrolled ? (
+                          <>
+                            <div className="flex flex-col mb-2 w-full shrink-0">
+                              <h3 className="font-bold text-white tracking-tight flex items-center justify-center gap-2 text-lg w-full mb-2">
+                                <div className="w-5 h-5 rounded bg-white/20 text-white flex items-center justify-center">
+                                  <CheckCircle2 size={12} />
+                                </div>
+                                Interview and Notes Reminder
+                              </h3>
+                              <div className="flex justify-center items-center gap-3 w-full px-2">
+                                <button
+                                  onClick={() => {
+                                    setReminderForm({ id: '', name: '', jobTitle: '', email: userEmail || '', phone: '', date: '', time: '', ampm: 'AM' });
+                                    setLocalReminderStealth(stealthMode);
+                                    setReminderPopupMode('create');
+                                    setShowReminderPopup(true);
+                                  }}
+                                  className="bg-white/20 text-white hover:bg-white px-3 py-1 rounded-lg font-bold hover:text-blue-600 transition-all flex items-center gap-1.5 text-xs shadow-sm cursor-pointer"
+                                >
+                                  <Plus size={13} /> Create Reminder
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setNotesForm({ id: '', notes: '', email: userEmail || '', date: '', time: '', ampm: 'AM' });
+                                    setLocalNotesStealth(stealthMode);
+                                    setNotesPopupMode('create');
+                                    setShowNotesPopup(true);
+                                  }}
+                                  className="bg-teal-500/80 text-white hover:bg-teal-400 px-3 py-1 rounded-lg font-bold transition-all flex items-center gap-1.5 text-xs shadow-sm cursor-pointer"
+                                >
+                                  <Plus size={13} /> New Note
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="w-full space-y-1.5 flex-1 overflow-y-auto pr-1 custom-scrollbar max-h-24">
+                              {(() => {
+                                const combined = [
+                                  ...reminderProfiles.map(p => ({ ...p, type: 'reminder' as const })),
+                                  ...notesProfiles.map(p => ({ ...p, type: 'note' as const }))
+                                ].sort((a, b) => Number(b.id) - Number(a.id));
+
+                                if (combined.length === 0) {
+                                  return <p className="text-blue-100/50 text-xs italic py-2 text-center h-full flex items-center justify-center">No reminders or notes saved yet.</p>;
+                                }
+
+                                return combined.map(prof => {
+                                  let isPast = false;
+                                  try {
+                                    const [d, m, y] = prof.date.split('-');
+                                    const [h, min] = prof.time.split(':');
+                                    let hours = parseInt(h);
+                                    if (prof.ampm === 'PM' && hours < 12) hours += 12;
+                                    if (prof.ampm === 'AM' && hours === 12) hours = 0;
+                                    const targetDate = new Date(parseInt(y), parseInt(m) - 1, parseInt(d), hours, parseInt(min));
+                                    isPast = new Date() > targetDate;
+                                  } catch (e) { }
+
+                                  if (prof.type === 'reminder') {
+                                    return (
+                                      <div
+                                        key={prof.id}
+                                        className="bg-blue-900/40 hover:bg-blue-900/60 rounded-xl p-2 backdrop-blur-md flex justify-between items-center w-full border border-blue-400/20 group cursor-pointer transition-colors text-left shrink-0"
+                                        onClick={() => {
+                                          setReminderForm(prof as any);
+                                          setLocalReminderStealth(stealthMode);
+                                          setReminderPopupMode('preview');
+                                          setShowReminderPopup(true);
+                                        }}
+                                      >
+                                        <div className="flex flex-col flex-1 min-w-0 pr-2">
+                                          <span className="font-bold text-xs text-white truncate flex items-center gap-1.5">
+                                            {prof.name}
+                                            {isPast ? <span className="px-1 py-0.2 rounded bg-green-500/20 text-green-400 border border-green-500/30 text-[8.5px] uppercase">Sent</span> : <span className="px-1 py-0.2 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[8.5px] uppercase animate-pulse">Pending</span>}
+                                          </span>
+                                          <span className="text-[10px] text-blue-200 font-bold truncate">Reminder • <span className="opacity-70 font-normal">{prof.jobTitle}</span></span>
+                                        </div>
+                                        <span className="text-[10px] text-blue-300 font-medium bg-blue-500/20 px-1.5 py-0.5 rounded shrink-0">{prof.date}</span>
+                                      </div>
+                                    );
+                                  } else {
+                                    return (
+                                      <div
+                                        key={prof.id}
+                                        className="bg-teal-900/40 hover:bg-teal-900/60 rounded-xl p-2 backdrop-blur-md flex justify-between items-center w-full border border-teal-400/20 group cursor-pointer transition-colors text-left shrink-0"
+                                        onClick={() => {
+                                          setNotesForm(prof as any);
+                                          setLocalNotesStealth(stealthMode);
+                                          setNotesPopupMode('preview');
+                                          setShowNotesPopup(true);
+                                        }}
+                                      >
+                                        <div className="flex flex-col flex-1 min-w-0 pr-2">
+                                          <span className="font-bold text-xs text-white truncate flex items-center gap-1.5">
+                                            Note
+                                            {isPast ? <span className="px-1 py-0.2 rounded bg-green-500/20 text-green-400 border border-green-500/30 text-[8.5px] uppercase">Sent</span> : <span className="px-1 py-0.2 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[8.5px] uppercase animate-pulse">Pending</span>}
+                                          </span>
+                                          <span className="text-[10px] text-teal-200 font-bold truncate">Note • <span className="opacity-70 font-normal">{prof.email}</span></span>
+                                        </div>
+                                        <span className="text-[10px] text-teal-300 font-medium bg-teal-500/20 px-1.5 py-0.5 rounded shrink-0">{prof.time} {prof.ampm}</span>
+                                      </div>
+                                    );
+                                  }
+                                });
+                              })()}
+                            </div>
+                          </>
+                        ) : (
+                          <div className="flex items-center justify-between w-full px-2">
+                            <div className="text-left flex items-center gap-2.5">
+                              <div className="w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
+                                <CheckCircle2 size={14} />
+                              </div>
+                              <div>
+                                <h3 className="font-black text-sm text-white tracking-tight">Interview & Reminders</h3>
+                                <p className="text-blue-200/80 text-[11px]">{reminderProfiles.length + notesProfiles.length} active scheduled</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => {
+                                  setReminderForm({ id: '', name: '', jobTitle: '', email: userEmail || '', phone: '', date: '', time: '', ampm: 'AM' });
+                                  setLocalReminderStealth(stealthMode);
+                                  setReminderPopupMode('create');
+                                  setShowReminderPopup(true);
+                                }}
+                                className="bg-white/20 text-white hover:bg-white hover:text-blue-600 px-2.5 py-1 rounded-lg font-bold transition-all text-xs flex items-center gap-1 cursor-pointer"
+                              >
+                                <Plus size={12} /> Reminder
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setNotesForm({ id: '', notes: '', email: userEmail || '', date: '', time: '', ampm: 'AM' });
+                                  setLocalNotesStealth(stealthMode);
+                                  setNotesPopupMode('create');
+                                  setShowNotesPopup(true);
+                                }}
+                                className="bg-teal-500/80 text-white hover:bg-teal-400 px-2.5 py-1 rounded-lg font-bold transition-all text-xs flex items-center gap-1 cursor-pointer"
+                              >
+                                <Plus size={12} /> Note
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </motion.div>
+
+                    {/* Session History Container with Scroll-Collapse Detection */}
+                    <div
+                      className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-3 pb-4"
+                      onScroll={(e) => {
+                        const top = e.currentTarget.scrollTop;
+                        if (top > 20 && !isHistoryScrolled) {
+                          setIsHistoryScrolled(true);
+                        } else if (top <= 5 && isHistoryScrolled) {
+                          setIsHistoryScrolled(false);
+                        }
+                      }}
+                    >
+                      <div className="flex items-center justify-between px-2 mb-2 sticky top-0 bg-[#09090b]/90 backdrop-blur-md py-1.5 z-20">
+                        <h3 className="text-brand-subtext font-bold text-sm flex items-center gap-2">
+                          <span>Yesterday</span>
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 font-mono text-white/50">{sessions.length} sessions</span>
+                        </h3>
+                        {isHistoryScrolled && (
+                          <button
+                            onClick={() => setIsHistoryScrolled(false)}
+                            className="text-[10px] text-cyan-400 hover:text-cyan-300 font-bold flex items-center gap-1 bg-cyan-500/10 hover:bg-cyan-500/20 px-2.5 py-1 rounded-full border border-cyan-500/30 transition-all cursor-pointer"
+                          >
+                            <ChevronUp size={12} /> Expand Cards
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="space-y-3">
+                        {sessions.length === 0 ? (
+                          <div className="text-brand-subtext text-sm italic px-2 py-4">No sessions saved yet. Start capturing to see history here!</div>
+                        ) : sessions.map((session) => (
+                          <div key={session.id} className={`flex flex-col bg-brand-secondary/30 rounded-xl transition-colors border border-brand-border group relative ${openMenuId === session.id ? "z-50 overflow-visible" : "z-10 overflow-hidden"}`}>
+                            <div
+                              className="flex justify-between items-center py-3 px-4 hover:bg-brand-secondary/80 cursor-pointer"
+                              onClick={() => setExpandedSessionId(expandedSessionId === session.id ? null : session.id)}
+                            >
+                              <div className="flex items-center gap-3 flex-1 min-w-0">
+                                {expandedSessionId === session.id ? <ChevronDown size={16} className="text-brand-subtext shrink-0" /> : <ChevronRight size={16} className="text-brand-subtext shrink-0" />}
+                                <span className="text-brand-text font-bold text-sm truncate">{session.name}</span>
+                              </div>
+
+                              <div className="flex items-center gap-6 text-brand-subtext text-xs font-mono shrink-0">
+                                <span>{session.time}</span>
+                                <button onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (openMenuId === session.id) {
+                                    setOpenMenuId(null);
+                                    setMenuPos(null);
+                                  } else {
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    setOpenMenuId(session.id);
+                                    setMenuPos({ top: rect.bottom, right: window.innerWidth - rect.right });
+                                  }
+                                }} className="p-1 hover:bg-white/10 rounded-md transition-colors">
+                                  <MoreVertical size={16} />
+                                </button>
+                              </div>
+
+                              {openMenuId === session.id && menuPos && (
+                                <>
+                                  <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); setOpenMenuId(null); setMenuPos(null); }}></div>
+                                  <div
+                                    className="fixed bg-brand-secondary border border-brand-border rounded-lg shadow-xl z-[100] overflow-hidden min-w-[120px]"
+                                    style={{ top: menuPos.top + 4, right: menuPos.right }}
+                                  >
+                                    <button onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); setEditingSessionId(session.id); setEditingSessionName(session.name); setOpenMenuId(null); setMenuPos(null); }} className="w-full text-left px-4 py-2 text-sm text-brand-text hover:bg-brand-accentSec flex items-center gap-2 transition-colors">
+                                      <FileText size={14} /> Rename
+                                    </button>
+                                    <button onClick={(e) => { e.stopPropagation(); exportSession(session); setOpenMenuId(null); setMenuPos(null); }} className="w-full text-left px-4 py-2 text-sm text-brand-text hover:bg-brand-accentSec flex items-center gap-2 transition-colors border-t border-brand-border">
+                                      <Download size={14} /> Export
+                                    </button>
+                                    <button onClick={(e) => { e.stopPropagation(); deleteSession(session.id); setOpenMenuId(null); setMenuPos(null); }} className="w-full text-left px-4 py-2 text-sm text-rose-400 hover:bg-rose-500 hover:text-white flex items-center gap-2 transition-colors border-t border-brand-border">
+                                      <Trash2 size={14} /> Delete
+                                    </button>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+
+                            {/* Expanded Session History Accordion */}
+                            {expandedSessionId === session.id && (
+                              <div className="border-t border-brand-border bg-black/40 p-4 space-y-4 cursor-default" onClick={(e) => e.stopPropagation()}>
+                                {(!session.history || session.history.length === 0) ? (
+                                  <div className="text-white/30 text-xs italic">No questions recorded in this session.</div>
+                                ) : session.history.map((item, idx) => {
+                                  const stateKey = `${session.id}-${idx}`;
+                                  const isTranscriptExpanded = expandedHistoryItems[stateKey]?.transcript;
+                                  const isAnswerExpanded = expandedHistoryItems[stateKey]?.answer;
+
+                                  return (
+                                    <div key={idx} className="bg-white/5 border border-white/5 rounded-lg overflow-hidden">
+
+                                      {/* Transcript Header */}
+                                      <div
+                                        className="px-4 py-3 bg-white/5 hover:bg-white/10 cursor-pointer flex justify-between items-center transition-colors"
+                                        onClick={() => toggleHistoryItem(session.id, idx, 'transcript')}
+                                      >
+                                        <h4 className="text-xs font-bold text-cyan-400 flex items-center gap-2">
+                                          {isTranscriptExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                          {idx + 1}st question - Transcript
+                                        </h4>
+                                        {item.modelInfo && (
+                                          <span className="text-[10px] font-mono text-fuchsia-400 bg-fuchsia-400/10 border border-fuchsia-400/20 px-2 py-0.5 rounded-full">
+                                            {item.modelInfo}
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      {/* Transcript Body */}
+                                      {isTranscriptExpanded && (
+                                        <div className="p-4 text-xs text-white/80 whitespace-pre-wrap font-medium border-t border-white/5">
+                                          {item.images && item.images.length > 0 && (
+                                            <div className="flex gap-2 mb-3 overflow-x-auto pb-2">
+                                              {item.images.map((img, i) => (
+                                                <img key={i} src={img} className="h-24 rounded border border-white/10" alt="snapshot" />
+                                              ))}
+                                            </div>
+                                          )}
+                                          {item.question || "No transcript"}
+                                        </div>
+                                      )}
+
+                                      {/* Answer Header */}
+                                      <div
+                                        className="px-4 py-3 bg-brand-accentSec/30 hover:bg-brand-accentSec/50 cursor-pointer flex items-center gap-2 transition-colors border-t border-white/5"
+                                        onClick={() => toggleHistoryItem(session.id, idx, 'answer')}
+                                      >
+                                        <h4 className="text-xs font-bold text-brand-accent flex items-center gap-2">
+                                          {isAnswerExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                          Answer of {idx + 1} - Generate Ai
+                                        </h4>
+                                      </div>
+
+                                      {/* Answer Body */}
+                                      {isAnswerExpanded && (
+                                        <div className="p-4 text-xs text-white/90 border-t border-white/5 bg-black/50 overflow-x-auto">
+                                          <ReactMarkdown
+                                            components={{
+                                              code({ node, inline, className, children, ...props }: any) {
+                                                const match = /language-(\w+)/.exec(className || '');
+                                                return !inline && match ? (
+                                                  <SyntaxHighlighter
+                                                    style={vscDarkPlus as any}
+                                                    language={match[1]}
+                                                    PreTag="div"
+                                                    {...props}
+                                                  >
+                                                    {String(children).replace(/\n$/, '')}
+                                                  </SyntaxHighlighter>
+                                                ) : (
+                                                  <code className="bg-brand-secondary/80 text-brand-accent px-1.5 py-0.5 rounded text-[11px]" {...props}>
+                                                    {children}
+                                                  </code>
+                                                )
+                                              }
+                                            }}
+                                          >
+                                            {item.answer ? item.answer.replace(/(?:\r?\n){3,}/g, '\n\n').trim() : "No answer generated"}
+                                          </ReactMarkdown>
+                                        </div>
+                                      )}
+
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Main UI */}
+                {isRecording && (
+                  <motion.div
+                    key="command-dock-view"
+                    initial={{ opacity: 0, scale: 0.98, y: -8 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.98, y: -8 }}
+                    transition={{ duration: 0.16, ease: "easeOut" }}
+                    className="flex-1 flex flex-col gap-4 min-h-0 relative px-4 pointer-events-auto"
+                  >
+                    {/* Redesigned Sleek, Low-Profile Ultra-Wide Command Dock with Framer Motion */}
+                    <div className="w-full flex justify-center items-center relative z-20">
+                      <AnimatePresence mode="popLayout" initial={false}>
+                        {isTranscriptMinimized ? (
+                          <motion.div
+                            key="minimized-dock"
+                            layout
+                            initial={{ opacity: 0, scale: 0.85, y: -8 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.85, y: -8 }}
+                            transition={{ type: "spring", stiffness: 450, damping: 30 }}
+                            onClick={() => setIsTranscriptMinimized(false)}
+                            className="drag-area cursor-pointer group bg-[#0a0b12]/95 backdrop-blur-xl border border-cyan-500/40 rounded-full px-5 py-2.5 shadow-[0_12px_35px_rgba(0,0,0,0.85),0_0_20px_rgba(6,182,212,0.25)] flex items-center gap-3.5 hover:border-cyan-400 hover:scale-105 transition-all select-none"
+                          >
+                            <div className="flex items-center gap-1.5 text-cyan-400">
+                              <span className="relative flex h-2.5 w-2.5">
+                                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${!isPaused ? 'bg-cyan-400' : 'bg-amber-400'}`}></span>
+                                <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${!isPaused ? 'bg-cyan-500' : 'bg-amber-500'}`}></span>
+                              </span>
+                              <div className="flex items-end gap-0.5 h-3">
+                                <span className="w-0.5 h-2 bg-cyan-400 animate-pulse rounded-full" />
+                                <span className="w-0.5 h-3 bg-cyan-300 animate-pulse delay-75 rounded-full" />
+                                <span className="w-0.5 h-1.5 bg-cyan-500 animate-pulse delay-150 rounded-full" />
+                              </div>
+                            </div>
+                            <span className="text-xs font-black text-white/90 tracking-wide uppercase flex items-center gap-1.5">
+                              {!isPaused ? "Live STT Active" : "STT Paused"}
+                            </span>
+                            <span className="text-[10px] font-bold text-cyan-400/90 bg-cyan-500/15 border border-cyan-500/30 px-2.5 py-0.5 rounded-full group-hover:bg-cyan-500/30 group-hover:text-cyan-200 transition-colors flex items-center gap-1">
+                              Expand ▾
+                            </span>
+                          </motion.div>
+                        ) : (
+                          <motion.div
+                            key="expanded-dock"
+                            layout
+                            initial={{ opacity: 0, scale: 0.96, y: -8 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.96, y: -8 }}
+                            transition={{ type: "spring", stiffness: 420, damping: 28 }}
+                            className="w-full max-w-[1040px] bg-[#0a0b12]/95 backdrop-blur-xl border border-cyan-500/30 rounded-2xl p-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.85),0_0_30px_rgba(6,182,212,0.12)] flex flex-col gap-2 drag-area"
+                          >
+                            {/* 1. COMMAND DOCK TWO-TIER ARCHITECTURE */}
+                            {/* Tier 1: Identity, Brand, Stealth, Hotkeys, Model & Window Controls */}
+                            <div className="flex items-center justify-between w-full no-drag px-1 pb-1 border-b border-white/5">
+                              {/* Left: Drag Handle, Brand, Timer, Stealth, Hotkeys, Model Selector */}
+                              <div className="flex items-center gap-2">
+                                <div className="p-1 bg-white/5 hover:bg-white/10 rounded text-white/40 hover:text-white/80 cursor-grab active:cursor-grabbing shrink-0">
+                                  <Move size={13} />
+                                </div>
+
+                                {/* Brand Logo & Live Recording Timer */}
+                                <div className="flex items-center gap-1.5 shrink-0 bg-white/[0.04] px-2 py-0.5 rounded-lg border border-white/10 shadow-sm">
+                                  <img src="./logo.png" alt="Logo" className="w-4 h-4 object-cover rounded shadow-sm border border-cyan-400/30" />
+                                  <span className="text-[11px] font-black text-white">Clue<span className="text-cyan-400">AI</span></span>
+                                  <span className="text-cyan-300 font-mono font-bold text-[10px] ml-1 bg-white/10 px-1.5 py-0.5 rounded border border-white/20">{formatTimer(recordingSeconds)}</span>
+                                </div>
+
+                                {(updateStatus === 'available' || updateStatus === 'downloaded') && (
+                                  <button
+                                    onClick={() => setShowUpdateModal(true)}
+                                    className="px-2 py-0.5 rounded-lg font-black text-[9px] flex items-center gap-1 uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 shadow-[0_0_10px_rgba(16,185,129,0.3)] animate-pulse shrink-0 cursor-pointer"
+                                  >
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                                    <Sparkles size={10} />
+                                    <span>Update</span>
+                                  </button>
+                                )}
+
+                                {/* Stealth Shield Toggle Button - Compact Glowing Icon */}
+                                <button
+                                  onClick={() => {
+                                    if (stealthMode) {
+                                      setShowStealthWarning(true);
+                                    } else {
+                                      setStealthMode(true);
+                                      ipcRenderer.invoke('set-stealth', true);
+                                    }
+                                  }}
+                                  className={`p-1.5 rounded-lg flex items-center justify-center border transition-all cursor-pointer ${stealthMode
+                                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-[0_0_10px_rgba(16,185,129,0.3)]'
+                                    : 'bg-rose-500/20 text-rose-300 border-rose-500/50 shadow-[0_0_10px_rgba(244,63,94,0.3)] animate-pulse'
+                                    }`}
+                                >
+                                  {stealthMode ? <ShieldCheck size={13} className="text-emerald-400" /> : <ShieldAlert size={13} className="text-rose-400" />}
+                                </button>
+
+                                {/* Global Hotkeys Toggle */}
+                                <div className="flex items-center gap-1 bg-white/[0.04] border border-white/10 px-1.5 py-0.5 rounded-lg shrink-0">
+                                  <button
+                                    onClick={() => {
+                                      const next = !globalHotkeysEnabled;
+                                      setGlobalHotkeysEnabled(next);
+                                      if (typeof ipcRenderer !== 'undefined') {
+                                        ipcRenderer.invoke('toggle-global-hotkeys', next);
+                                      }
+                                    }}
+                                    className={`relative w-6 h-3 rounded-full transition-colors flex items-center px-0.5 ${globalHotkeysEnabled ? 'bg-green-500/80' : 'bg-rose-500/80'}`}
+                                  >
+                                    <div className={`w-2 h-2 bg-white rounded-full transition-transform ${globalHotkeysEnabled ? 'translate-x-3' : 'translate-x-0'}`} />
+                                  </button>
+                                  <span className="text-[8.5px] font-bold uppercase tracking-wider text-white/60">Hotkeys</span>
+                                </div>
+
+                                {/* Model Selector Dropdown & Hotkey 5 Indicator */}
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <div className="shrink-0">
+                                    <CustomSelect
+                                      value={provider}
+                                      onChange={(val: any) => {
+                                        if (val === 'none') return;
+                                        setProvider(val);
+                                        switchProvider(val);
+                                        localStorage.setItem('selected_provider', val);
+                                        const nameMap: any = { 'groq': 'Groq', 'gemini-flash': 'Gemini Flash', 'claude': 'Claude', 'chatgpt': 'ChatGPT', 'deepseek': 'DeepSeek' };
+                                        setModelChangeMsg(`Switched to ${nameMap[val] || val}`);
+                                        setTimeout(() => setModelChangeMsg(''), 3000);
+                                      }}
+                                      options={availableModelOptions.length > 0 ? availableModelOptions : [
+                                        { value: 'none', label: 'No API Key (Set in ⚙)' }
+                                      ]}
+                                      className="bg-brand-secondary/50 hover:bg-brand-secondary border border-brand-border/50 rounded-full pl-6 pr-2 py-0.5 text-[10px] font-semibold text-white min-w-[130px]"
+                                      icon={<Cpu size={10} className="text-brand-accent pointer-events-none" />}
+                                    />
+                                  </div>
+                                  <button
+                                    onClick={cycleNextModel}
+                                    className="h-[22px] px-1.5 bg-white/[0.04] hover:bg-cyan-500/20 text-white/70 hover:text-cyan-300 border border-white/10 hover:border-cyan-500/40 rounded-md font-mono text-[9px] font-bold flex items-center gap-0.5 transition-all cursor-pointer shadow-sm"
+                                    title="Switch Model (Press 5 or S)"
+                                  >
+                                    <RefreshCw size={8} />
+                                    <span>5</span>
+                                  </button>
+                                </div>
+                              </div>
+
+                              {/* Right: Window Controls */}
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {/* Settings Button */}
+                                <button
+                                  onClick={() => { setLocalSettingsStealth(stealthMode); setShowSettings(true); }}
+                                  className="p-1 bg-white/5 hover:bg-white/10 text-white/50 hover:text-white rounded-md border border-white/10 transition-colors"
+                                >
+                                  <Settings size={12} />
+                                </button>
+
+                                {/* Minimize Dock Button */}
+                                <button
+                                  onClick={() => setIsTranscriptMinimized(true)}
+                                  className="p-1 bg-white/5 hover:bg-white/10 text-white/50 hover:text-white rounded-md border border-white/10 transition-colors"
+                                >
+                                  <Minus size={12} />
+                                </button>
+
+                                {/* Close Window */}
+                                <button
+                                  onClick={closeApp}
+                                  className="p-1 bg-white/5 hover:bg-rose-500/20 text-white/50 hover:text-rose-400 rounded-md border border-white/10 transition-colors"
+                                >
+                                  <X size={12} />
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Tier 2: Interview Action Ribbon (Live STT, Controls & STOP) */}
+                            <div className="flex items-center justify-between w-full no-drag px-1 py-0.5">
+                              {/* Left: Live STT, Mic Controls, Snip, Clear, Edit, History */}
+                              <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
+                                  <span className="relative flex h-1.5 w-1.5">
+                                    <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${!isPaused ? 'bg-cyan-400' : 'bg-amber-400'}`}></span>
+                                    <span className={`relative inline-flex rounded-full h-1.5 w-1.5 ${!isPaused ? 'bg-cyan-500' : 'bg-amber-500'}`}></span>
+                                  </span>
+                                  <span className="text-[9.5px] font-black uppercase tracking-wider">{!isPaused ? "Live STT" : "Paused"}</span>
+                                </div>
+
+                                <button
+                                  onClick={handlePauseToggle}
+                                  className={`px-2.5 py-1 rounded-md font-bold text-[10px] flex items-center gap-1.5 transition-all ${isPaused ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30' : 'bg-white/5 hover:bg-white/10 text-white/70 hover:text-white border border-white/10'}`}
+                                >
+                                  {isPaused ? <Play size={10} fill="currentColor" /> : <Pause size={10} fill="currentColor" />}
+                                  <span>{isPaused ? 'Resume' : 'Pause'}</span>
+                                  <span className="text-[8px] opacity-60 font-mono">1</span>
+                                </button>
+
+                                <button
+                                  onClick={handleSnipClick}
+                                  className="px-2.5 py-1 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 rounded-md font-bold text-[10px] flex items-center gap-1.5 transition-all"
+                                >
+                                  <Crop size={10} />
+                                  <span>Snip</span>
+                                  <span className="text-[8px] opacity-60 font-mono">4</span>
+                                </button>
+
+                                <button
+                                  onClick={handleClearAll}
+                                  className="px-2.5 py-1 bg-white/5 hover:bg-rose-500/20 text-white/60 hover:text-rose-300 border border-white/10 hover:border-rose-500/30 rounded-md font-bold text-[10px] flex items-center gap-1.5 transition-all"
+                                >
+                                  <Trash2 size={10} />
+                                  <span>Clear</span>
+                                  <span className="text-[8px] opacity-60 font-mono">3</span>
+                                </button>
+
+                                <button
+                                  onClick={() => setShowVirtualKeyboard(true)}
+                                  className="px-2.5 py-1 bg-white/5 hover:bg-white/10 text-white/60 hover:text-white border border-white/10 rounded-md text-[10px] font-semibold flex items-center gap-1.5 transition-colors"
+                                >
+                                  <Edit2 size={10} /> Edit <span className="text-[8px] opacity-60 font-mono">7</span>
+                                </button>
+
+                                {currentSessionHistory.length > 0 && (
+                                  <button
+                                    onClick={() => setShowPreviousQuestions(true)}
+                                    className="px-2.5 py-1 bg-white/5 hover:bg-white/10 text-white/60 hover:text-white border border-white/10 rounded-md text-[10px] font-semibold flex items-center gap-1.5 transition-colors"
+                                  >
+                                    <Clock size={10} /> {currentSessionHistory.length} Qs <span className="text-[8px] opacity-60 font-mono">8</span>
+                                  </button>
+                                )}
+                              </div>
+
+                              {/* Right: Prominent RESTART & STOP Recording Buttons */}
+                              <div className="flex items-center gap-2">
+                                <button
+                                  onClick={restartApp}
+                                  className="px-2.5 py-1 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 rounded-md font-bold text-[10px] flex items-center gap-1 transition-all cursor-pointer shadow-sm"
+                                >
+                                  <RefreshCw size={9} /> RESTART <span className="text-[8.5px] opacity-75 font-mono">^R</span>
+                                </button>
+                                <button
+                                  onClick={stopRecording}
+                                  className="px-3 py-1 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/50 hover:border-rose-400 rounded-md font-black text-[10px] flex items-center gap-1.5 transition-all shadow-sm"
+                                >
+                                  <Square size={9} fill="currentColor" /> STOP SESSION <span className="text-[8.5px] opacity-75 font-mono">6</span>
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* 2. Main Stage: Ultra-Wide Transcript Reading Box + Integrated Generate Button */}
+                            <div className="flex items-center gap-2.5 w-full no-drag">
+                              <div
+                                ref={transcriptScrollRef}
+                                className="flex-1 min-h-[48px] max-h-[110px] overflow-y-auto custom-scrollbar bg-black/80 border border-cyan-500/25 hover:border-cyan-400/50 rounded-xl px-4 py-2.5 select-text transition-[height] duration-200 shadow-inner flex flex-col justify-center"
+                                style={{ fontSize: `${transcriptTextSize}px` }}
+                              >
+                                {finalizedText || interimText || transcript ? (
+                                  <div className="leading-relaxed tracking-wide select-text">
+                                    {finalizedText && (
+                                      <span className="text-white font-medium">
+                                        {finalizedText}
+                                        {interimText ? ' ' : ''}
+                                      </span>
+                                    )}
+                                    {interimText ? (
+                                      <span className="text-cyan-300 font-semibold drop-shadow-[0_0_8px_rgba(6,182,212,0.4)] animate-pulse inline-flex items-center gap-1">
+                                        {interimText}
+                                        <span className="inline-block w-1.5 h-3 bg-cyan-400 rounded-xs animate-ping align-middle" />
+                                      </span>
+                                    ) : !finalizedText && transcript ? (
+                                      <span className="text-white font-medium">
+                                        {transcript}
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                ) : (
+                                  <div className="text-white/40 italic flex items-center gap-2 select-none text-xs">
+                                    <span className="inline-block w-2 h-2 rounded-full bg-cyan-400/60 animate-ping"></span>
+                                    Listening to conversation... (Interviewer questions appear here)
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* High-Impact Integrated Generate Answer Button */}
+                              <button
+                                onClick={() => { if (!isGenerating) manualTriggerAI(); }}
+                                disabled={isGenerating}
+                                className="h-[48px] px-6 bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-black text-xs tracking-wider uppercase rounded-xl shadow-[0_0_20px_rgba(6,182,212,0.4)] hover:shadow-[0_0_30px_rgba(6,182,212,0.6)] border border-cyan-400/40 flex items-center justify-center gap-2 active:scale-95 transition-all shrink-0 cursor-pointer min-w-[180px]"
+                              >
+                                {isGenerating ? (
+                                  <>
+                                    <Loader2 size={13} className="animate-spin text-white" />
+                                    <span>Generating...</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Cpu size={13} className="text-cyan-200" />
+                                    <span>Generate Answer</span>
+                                    <span className="bg-black/30 text-[9px] font-mono px-1.5 py-0.5 rounded border border-white/20 ml-0.5">2 / X</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+
+                            {/* Snapshots Strip (if any exist) */}
+                            {currentSnapshots.length > 0 && (
+                              <div className="flex items-center gap-2 overflow-x-auto custom-scrollbar py-1.5 px-2.5 bg-black/60 rounded-xl border border-cyan-500/20 no-drag mt-0.5 shadow-md">
+                                <span className="text-[9.5px] text-cyan-400 font-bold uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
+                                  <Crop size={10} /> Snips:
+                                </span>
+                                {currentSnapshots.map((snap, idx) => (
+                                  <div key={idx} className="relative h-[40px] aspect-video rounded-lg overflow-hidden border border-cyan-500/40 bg-black/80 group shrink-0 shadow-md ring-1 ring-cyan-500/20">
+                                    <img src={snap} alt={`Snapshot ${idx + 1}`} className="w-full h-full object-cover" />
+                                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
+                                      <button onClick={() => setPreviewSnapshot(snap)} className="p-1 bg-white/20 hover:bg-white/30 text-white rounded transition-colors" title="Preview">
+                                        <Eye size={10} />
+                                      </button>
+                                      <button onClick={() => setCurrentSnapshots(prev => prev.filter((_, i) => i !== idx))} className="p-1 bg-rose-500/80 hover:bg-rose-500 text-white rounded transition-colors" title="Delete">
+                                        <Trash2 size={10} />
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                                {currentSnapshots.length > 1 && (
+                                  <button onClick={() => setCurrentSnapshots([])} className="h-[40px] px-2.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 transition-colors flex items-center justify-center gap-1 text-[9.5px] font-bold shrink-0">
+                                    <Trash2 size={11} /> Clear
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  </motion.div>
+                )}
+
+                {/* API Key Missing Error Modal */}
+                {showApiKeyMissingError && (
+                  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-xl p-4 animate-in fade-in duration-200">
+                    <div className="relative w-full max-w-sm animate-in zoom-in-95 duration-200">
+                      <div className="relative bg-brand-bg border border-brand-border rounded-2xl w-full p-6 shadow-2xl">
+                        <h3 className="font-black text-lg text-white mb-3 flex items-center gap-2">
+                          <AlertTriangle className="text-rose-500" size={20} /> Missing API Keys
+                        </h3>
+                        <p className="text-brand-subtext text-sm mb-6 leading-relaxed">
+                          Please provide at least one valid API key (Gemini, Groq, Claude, ChatGPT, or DeepSeek) before starting the interview. Go to Settings and add your API keys to continue.
+                        </p>
+                        <button
+                          onClick={() => {
+                            setShowApiKeyMissingError(false);
+                            setLocalSettingsStealth(stealthMode);
+                            setShowSettings(true);
+                          }}
+                          className="w-full bg-brand-accent hover:bg-brand-accentSec text-white py-2.5 rounded-xl font-bold transition-all shadow-[0_0_15px_rgba(6,182,212,0.4)]"
+                        >
+                          Open Settings
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Minimum Size Warning Modal */}
+                {showMinSizeWarning && (
+                  <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-xl p-4 select-none">
+                    <div className="bg-[#09090b]/90 border border-brand-border rounded-3xl w-full max-w-sm overflow-hidden shadow-[0_0_80px_rgba(0,0,0,0.5)] animate-in fade-in zoom-in-95 duration-150">
+                      <div className="px-6 py-4 border-b border-white/5 bg-white/5 flex justify-between items-center">
+                        <h3 className="font-black text-lg text-white flex items-center gap-2"><ZoomOut size={18} className="text-brand-accent" /> Size Limit Reached</h3>
+                      </div>
+                      <div className="p-6">
+                        <p className="text-brand-subtext text-sm mb-6 text-center">
+                          The window cannot be decreased further without hiding essential buttons and breaking the layout.
+                        </p>
+                        <button
+                          onClick={() => setShowMinSizeWarning(false)}
+                          className="w-full bg-brand-accent hover:bg-brand-accent/90 text-white py-2.5 rounded-xl font-bold transition-colors"
+                        >
+                          Okay
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Stealth Mode Warning Modal (For Starting Interview) */}
+                {showStartStealthWarning && (
+                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xl p-4">
+                    <div className="relative w-full max-w-md animate-in fade-in zoom-in-95 duration-150">
+                      <div className="absolute -inset-0.5 bg-gradient-to-r from-rose-500 via-red-500 to-rose-500 rounded-3xl blur opacity-40"></div>
+
+                      <div className="relative bg-[#09090b]/90 border border-red-500/30 rounded-3xl w-full overflow-hidden shadow-[0_0_80px_rgba(225,29,72,0.3)]">
+                        <div className="px-8 py-6 border-b border-red-500/20 flex justify-between items-center bg-red-500/10">
+                          <h3 className="font-black text-xl text-rose-500 tracking-wide flex items-center gap-2"><AlertTriangle size={20} /> Warning</h3>
+                          <button onClick={() => setShowStartStealthWarning(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 text-white/40 hover:text-white hover:bg-white/10 transition-colors"><X size={16} /></button>
+                        </div>
+
+                        <div className="p-8 space-y-6">
+                          <div className="text-sm text-white/80 leading-relaxed">
+                            <p className="mb-4">You are about to start the interview with <strong className="text-white">Stealth Mode OFF</strong>.</p>
+                            <p className="mb-4 text-rose-400"><strong>Impact:</strong> Without Stealth Mode enabled, anti-cheat software (like MS Teams or Zoom screen sharing) may detect this application running in the background.</p>
+                            <p><strong>How to fix:</strong> Click Cancel, go to <span className="bg-white/10 px-2 py-0.5 rounded text-white text-xs font-bold inline-flex items-center gap-1">Settings <Settings size={12} /></span>, and turn on <strong>Stealth Mode</strong> to hide the app securely.</p>
+                          </div>
+
+                          <div className="flex gap-3 pt-4 border-t border-white/5">
+                            <button
+                              onClick={() => setShowStartStealthWarning(false)}
+                              className="flex-1 bg-[#18181b] hover:bg-white/10 text-white py-3.5 rounded-xl font-bold transition-all border border-white/10"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              onClick={proceedWithInterview}
+                              className="flex-1 bg-gradient-to-r from-rose-500 to-red-500 hover:from-rose-400 hover:to-red-400 text-white py-3.5 rounded-xl font-black shadow-[0_0_20px_rgba(225,29,72,0.4)] transition-all"
+                            >
+                              Start Anyway
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Rename Session Modal */}
+                {editingSessionId !== null && (
+                  <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-xl p-4">
+                    <div className="relative w-full max-w-sm animate-in fade-in zoom-in-95 duration-150">
+                      <div className="absolute -inset-0.5 bg-gradient-to-r from-brand-accent via-cyan-400 to-brand-accent rounded-3xl blur opacity-30"></div>
+
+                      <div className="relative bg-[#09090b]/90 border border-white/10 rounded-3xl w-full shadow-[0_0_80px_rgba(0,0,0,1)]">
+                        <div className="px-8 py-6 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
+                          <h3 className="font-black text-xl text-transparent bg-clip-text bg-gradient-to-r from-white to-white/70 tracking-wide">Rename Session</h3>
+                          <button onClick={() => setEditingSessionId(null)} className="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 text-white/40 hover:text-white hover:bg-white/10 transition-colors"><X size={16} /></button>
+                        </div>
+
+                        <div className="p-8 space-y-4">
+                          <div>
+                            <label className="block text-[10px] font-black text-cyan-400 uppercase tracking-[0.2em] mb-3">New Session Name</label>
+                            <input
+                              type="text"
+                              autoFocus
+                              value={editingSessionName}
+                              onChange={e => setEditingSessionName(e.target.value)}
+                              onKeyDown={e => { if (e.key === 'Enter') handleRenameSession(editingSessionId); }}
+                              className="stealth-exempt w-full bg-[#18181b] border border-cyan-500/30 rounded-xl px-5 py-4 text-sm text-white outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 transition-all shadow-[0_0_15px_rgba(34,211,238,0.05)]"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="px-8 py-5 bg-[#18181b]/50 flex justify-end gap-3 border-t border-white/5 backdrop-blur-md rounded-b-3xl">
+                          <button onClick={() => setEditingSessionId(null)} className="px-5 py-2.5 rounded-xl text-xs font-bold text-white/50 hover:text-white hover:bg-white/5 transition-colors">Cancel</button>
+                          <button onClick={() => handleRenameSession(editingSessionId)} className="px-6 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-black uppercase tracking-wider rounded-xl transition-all shadow-[0_0_20px_rgba(34,211,238,0.3)] hover:shadow-[0_0_30px_rgba(34,211,238,0.5)]">
+                            Save Name
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Session Name Prompt Modal Redesign with Framer Motion & Blur */}
+                <AnimatePresence>
+                  {showSessionPrompt && (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm p-4 pointer-events-auto"
+                    >
+                      <motion.div
+                        initial={{ scale: 0.92, opacity: 0, y: 15 }}
+                        animate={{ scale: 1, opacity: 1, y: 0 }}
+                        exit={{ scale: 0.92, opacity: 0, y: 15 }}
+                        transition={{ type: "spring", stiffness: 350, damping: 28 }}
+                        className="relative w-full max-w-lg bg-[#0a0c16]/95 border border-cyan-500/40 rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.95),0_0_40px_rgba(6,182,212,0.25)] overflow-hidden"
+                      >
+                        <div className="px-6 py-5 border-b border-white/10 flex justify-between items-center bg-white/[0.02]">
+                          <div className="flex items-center gap-2.5">
+                            <div className="p-2 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+                              <Play size={16} fill="currentColor" />
+                            </div>
+                            <div>
+                              <h3 className="font-black text-lg text-white tracking-wide">Initialize Session</h3>
+                              <p className="text-[11px] text-white/50">Setup interview context and candidate details</p>
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => setShowSessionPrompt(false)}
+                            className="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 text-white/40 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+
+                        <div className="p-6 space-y-4">
+                          {/* Session Mode Selector Tabs */}
+                          <div className="grid grid-cols-2 gap-2 p-1 bg-black/50 border border-white/10 rounded-2xl">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSessionModalMode('new');
+                                setCurrentSessionId('');
+                                setSessionNameInput('');
+                                setSessionError('');
+                              }}
+                              className={`py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${sessionModalMode === 'new'
+                                  ? 'bg-gradient-to-r from-cyan-500/30 to-blue-500/25 text-cyan-300 border border-cyan-400/50 shadow-[0_0_15px_rgba(34,211,238,0.2)]'
+                                  : 'text-white/60 hover:text-white hover:bg-white/5'
+                                }`}
+                            >
+                              <Plus size={14} />
+                              <span>Create New Session</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSessionModalMode('resume');
+                                if (sessions.length > 0 && !currentSessionId) {
+                                  setCurrentSessionId(sessions[0].id);
+                                  setSessionNameInput(sessions[0].name);
+                                }
+                                setSessionError('');
+                              }}
+                              className={`py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${sessionModalMode === 'resume'
+                                  ? 'bg-gradient-to-r from-cyan-500/30 to-blue-500/25 text-cyan-300 border border-cyan-400/50 shadow-[0_0_15px_rgba(34,211,238,0.2)]'
+                                  : 'text-white/60 hover:text-white hover:bg-white/5'
+                                }`}
+                            >
+                              <Clock size={14} />
+                              <span>Resume Past Session ({sessions.length})</span>
+                            </button>
+                          </div>
+
+                          {sessionModalMode === 'new' ? (
+                            <div className="space-y-3 animate-in fade-in duration-150">
+                              <div>
+                                <label className="block text-[10px] font-black text-cyan-400 uppercase tracking-[0.2em] mb-2">New Session Name</label>
+                                <input
+                                  type="text"
+                                  autoFocus
+                                  value={sessionNameInput}
+                                  onChange={e => { setSessionNameInput(e.target.value); setSessionError(''); }}
+                                  placeholder="e.g. Meta / Google Final Round"
+                                  onKeyDown={e => { if (e.key === 'Enter') startRecording(); }}
+                                  className="stealth-exempt w-full bg-[#18181b] border border-cyan-500/30 rounded-xl px-4 py-3 text-sm text-white placeholder-white/20 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 transition-all shadow-[0_0_15px_rgba(34,211,238,0.05)]"
+                                />
+                              </div>
+                              <p className="text-[11px] text-white/40 leading-relaxed">
+                                Each session maintains its own discrete transcript history, uploaded snapshots, and coding questions.
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="space-y-2.5 animate-in fade-in duration-150">
+                              {sessions.length > 3 && (
+                                <input
+                                  type="text"
+                                  value={sessionSearchTerm}
+                                  onChange={e => setSessionSearchTerm(e.target.value)}
+                                  placeholder="Search past sessions..."
+                                  className="w-full bg-[#18181b] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white placeholder-white/30 outline-none focus:border-cyan-400/50"
+                                />
+                              )}
+
+                              <div className="max-h-52 overflow-y-auto custom-scrollbar space-y-1.5 pr-1">
+                                {sessions.length === 0 ? (
+                                  <div className="text-center py-6 text-white/40 text-xs">
+                                    No past sessions found. Start a new session above!
+                                  </div>
+                                ) : (
+                                  sessions
+                                    .filter(s => !sessionSearchTerm || s.name.toLowerCase().includes(sessionSearchTerm.toLowerCase()))
+                                    .map(s => {
+                                      const isSelected = currentSessionId === s.id;
+                                      return (
+                                        <div
+                                          key={s.id}
+                                          onClick={() => {
+                                            setCurrentSessionId(s.id);
+                                            setSessionNameInput(s.name);
+                                            setSessionError('');
+                                          }}
+                                          onDoubleClick={() => startRecording()}
+                                          className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${isSelected
+                                              ? 'bg-cyan-500/15 border-cyan-400 shadow-[0_0_15px_rgba(34,211,238,0.2)]'
+                                              : 'bg-white/[0.03] hover:bg-white/[0.07] border-white/10'
+                                            }`}
+                                        >
+                                          <div className="truncate pr-2">
+                                            <div className={`text-xs font-bold truncate ${isSelected ? 'text-cyan-300' : 'text-white'}`}>
+                                              {s.name}
+                                            </div>
+                                            <div className="text-[10px] text-white/40 mt-0.5">
+                                              {s.date || 'Saved Session'}
+                                            </div>
+                                          </div>
+                                          <div className="shrink-0 flex items-center gap-2">
+                                            {isSelected ? (
+                                              <span className="w-5 h-5 rounded-full bg-cyan-400 text-black flex items-center justify-center font-bold text-xs">✓</span>
+                                            ) : (
+                                              <span className="w-5 h-5 rounded-full border border-white/20" />
+                                            )}
+                                          </div>
+                                        </div>
+                                      );
+                                    })
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {sessionError && (
+                            <div className="bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">
+                              <p className="text-rose-400 text-xs font-bold flex items-center gap-2">
+                                <X size={14} className="bg-rose-500/20 rounded-full p-0.5" /> {sessionError}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="px-6 py-4 bg-[#14151f]/80 flex justify-end gap-3 border-t border-white/10 backdrop-blur-md rounded-b-3xl">
+                          <button onClick={() => setShowSessionPrompt(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-white/50 hover:text-white hover:bg-white/5 transition-colors cursor-pointer">Cancel</button>
+                          <button onClick={startRecording} className="px-5 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-black uppercase tracking-wider rounded-xl transition-all shadow-[0_0_20px_rgba(6,182,212,0.4)] hover:shadow-[0_0_30px_rgba(6,182,212,0.6)] flex items-center gap-2 cursor-pointer active:scale-95">
+                            Start AI Interview <Play size={12} fill="currentColor" />
+                          </button>
+                        </div>
+                      </motion.div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+
+                {/* Stealth Warning Modal */}
+                {showStealthWarning && (
+                  <div className="absolute inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+                    <div className="bg-brand-bg border border-rose-500/30 rounded-2xl p-6 max-w-sm w-full shadow-[0_0_40px_rgba(225,29,72,0.2)] animate-in zoom-in-95 duration-200">
+                      <h3 className="text-xl font-black text-rose-400 mb-3 flex items-center gap-2">
+                        <AlertTriangle size={24} /> Warning!
+                      </h3>
+                      <p className="text-brand-subtext text-sm mb-6 leading-relaxed">
+                        Disabling Stealth Mode will make ClueAI visible to screen sharing software like Zoom, Microsoft Teams, or Google Meet!
+                        <br /><br />
+                        Only turn this off if you are absolutely sure you want the app to be visible on your screen during a meeting.
+                      </p>
+                      <div className="flex gap-3 justify-end">
+                        <button
+                          onClick={() => setShowStealthWarning(false)}
+                          className="px-4 py-2 bg-brand-secondary hover:bg-brand-border text-white rounded-lg font-bold text-sm transition-colors"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => {
+                            setStealthMode(false);
+                            ipcRenderer.invoke('set-stealth', false);
+                            setShowStealthWarning(false);
+                          }}
+                          className="px-4 py-2 bg-rose-500 hover:bg-rose-400 text-white rounded-lg font-bold text-sm transition-colors shadow-[0_0_15px_rgba(225,29,72,0.4)]"
+                        >
+                          OK, Disable it
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Snapshot Fullscreen Preview Modal */}
+                {previewSnapshot && (
+                  <div
+                    className="fixed inset-0 z-[200] bg-black/90 backdrop-blur-xl flex flex-col items-center justify-center p-6 animate-in fade-in duration-200 select-none stealth-exempt pointer-events-auto"
+                    onClick={() => setPreviewSnapshot(null)}
+                  >
+                    {/* Top Bar for Preview Screen with explicit Close & Escape indicator */}
+                    <div className="absolute top-4 right-6 flex items-center gap-3 z-30 stealth-exempt pointer-events-auto" onClick={(e) => e.stopPropagation()}>
+                      <span className="text-[11px] font-mono text-white/50 bg-black/60 px-2.5 py-1 rounded-lg border border-white/10 select-none">
+                        Press <kbd className="text-cyan-400 font-bold">Esc</kbd> to close preview
+                      </span>
+                      <button
+                        className="p-2.5 bg-white/10 hover:bg-rose-500/80 text-white rounded-xl transition-all border border-white/10 shadow-lg cursor-pointer flex items-center justify-center stealth-exempt pointer-events-auto"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPreviewSnapshot(null);
+                        }}
+                        title="Close Preview Screen (Esc)"
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
+                    <img
+                      src={previewSnapshot}
+                      alt="Snapshot Preview"
+                      className="max-w-[95%] max-h-[85%] object-contain rounded-2xl shadow-2xl border border-cyan-500/30 animate-in zoom-in-95 duration-150 stealth-exempt pointer-events-auto cursor-default"
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  </div>
+                )}
+
+                {itemToDelete && (
+                  <div className="fixed inset-0 z-[400] bg-black/50 backdrop-blur-sm flex flex-col items-center justify-center p-8 animate-in fade-in duration-200">
+                    <div className="w-full max-w-md bg-brand-secondary border border-rose-500/30 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+                      <div className="px-6 py-4 border-b border-white/5 flex items-center justify-between bg-black/20">
+                        <h2 className="text-xl font-bold text-white flex items-center gap-2"><Trash2 size={18} className="text-rose-400" /> Confirm Deletion</h2>
+                        <button onClick={() => setItemToDelete(null)} className="text-white/50 hover:text-white transition-colors"><X size={20} /></button>
+                      </div>
+                      <div className="p-6 text-center">
+                        <p className="text-sm text-gray-300 mb-4">Are you sure you want to delete this {itemToDelete.type}?</p>
+                        <div className="bg-black/30 p-3 rounded-lg border border-white/5 mb-6 text-left">
+                          <span className="font-bold text-white block">{itemToDelete.name}</span>
+                        </div>
+                        {!itemToDelete.isPast && (
+                          <div className="bg-rose-500/10 border border-rose-500/20 rounded-lg p-3 text-xs text-rose-300 font-medium text-left flex items-start gap-2 mb-6">
+                            <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+                            <p>On deleting, it will cancel the scheduled email and it will not send it again.</p>
+                          </div>
+                        )}
+                        <div className="flex justify-end gap-3">
+                          <button onClick={() => setItemToDelete(null)} className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg font-bold text-sm transition-colors">Cancel</button>
+                          <button
+                            onClick={() => {
+                              const { id, type, isPast } = itemToDelete;
+                              if (type === 'reminder') {
+                                setReminderProfiles(prev => prev.filter(r => r.id !== id));
+                              } else {
+                                setNotesProfiles(prev => prev.filter(r => r.id !== id));
+                              }
+                              if (!isPast) {
+                                fetch(GOOGLE_SCRIPT_URL, {
+                                  method: 'POST',
+                                  mode: 'no-cors',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ action: 'delete', id })
+                                }).catch(console.error);
+                              }
+                              setItemToDelete(null);
+                            }}
+                            className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg font-bold text-sm transition-colors"
+                          >
+                            Confirm Delete
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Reminder Popup Editor */}
+                {showReminderPopup && (
+                  <div className="fixed inset-0 z-[300] bg-black/45 backdrop-blur-sm flex flex-col items-center justify-center p-8 animate-in fade-in duration-200">
+                    <div className={`w-full max-w-2xl bg-brand-secondary border border-brand-border rounded-2xl shadow-2xl flex flex-col overflow-hidden ${!localReminderStealth ? 'stealth-exempt' : ''}`}>
+                      <div className="px-6 py-4 border-b border-white/5 flex justify-between items-center bg-black/20">
+                        <div className="flex items-center gap-4">
+                          <h2 className="text-xl font-bold text-white flex items-center gap-2"><Settings size={18} className="text-blue-400" /> Reminder Profile Setup</h2>
+                          <button onClick={() => setLocalReminderStealth(!localReminderStealth)} className={`shield-toggle-btn p-1.5 rounded-lg transition-all hover:scale-105 active:scale-95 ${localReminderStealth ? 'bg-green-500/20 text-green-400' : 'bg-rose-500/20 text-rose-400'}`}>
+                            {localReminderStealth ? <Shield size={16} /> : <ShieldAlert size={16} />}
+                          </button>
+                        </div>
+                        <button onClick={() => setShowReminderPopup(false)} className="text-white/50 hover:text-white transition-colors"><X size={20} /></button>
+                      </div>
+                      <div className="p-6 grid grid-cols-2 gap-4">
+                        <div className="col-span-2">
+                          <label className="block text-xs font-bold text-brand-subtext uppercase mb-1">Company Name</label>
+                          <input type="text" placeholder="e.g. Amazon" disabled={reminderPopupMode === 'preview'} className={`w-full bg-black/40 border ${showReminderErrors && !reminderForm.name ? 'border-rose-500/50' : 'border-brand-border'} rounded-lg p-3 text-sm text-white outline-none focus:border-blue-500 transition-colors disabled:opacity-50`} value={reminderForm.name} onChange={e => setReminderForm({ ...reminderForm, name: e.target.value })} />
+                          {showReminderErrors && !reminderForm.name && <p className="text-rose-500 text-[10px] mt-1 font-bold">This field is required.</p>}
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-brand-subtext uppercase mb-1">Job Title</label>
+                          <input type="text" placeholder="e.g. Software Engineer" disabled={reminderPopupMode === 'preview'} className={`w-full bg-black/40 border ${showReminderErrors && !reminderForm.jobTitle ? 'border-rose-500/50' : 'border-brand-border'} rounded-lg p-3 text-sm text-white outline-none focus:border-blue-500 transition-colors disabled:opacity-50`} value={reminderForm.jobTitle} onChange={e => setReminderForm({ ...reminderForm, jobTitle: e.target.value })} />
+                          {showReminderErrors && !reminderForm.jobTitle && <p className="text-rose-500 text-[10px] mt-1 font-bold">This field is required.</p>}
+                        </div>
+                        <div className="relative">
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="text-xs font-bold text-brand-subtext uppercase">Email ID</label>
+                            {reminderForm.email.trim() && isEmailVerified(reminderForm.email.trim()) && (
+                              <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold animate-in fade-in duration-200">
+                                <ShieldCheck size={11} className="text-emerald-400" /> Verified
+                              </span>
+                            )}
+                          </div>
+                          <input
+                            type="email"
+                            disabled={reminderPopupMode !== 'create'}
+                            placeholder="e.g. user@example.com"
+                            className={`w-full bg-black/40 border ${showReminderErrors && (!reminderForm.email || !/^\S+@\S+\.\S+$/.test(reminderForm.email)) ? 'border-rose-500/50' : 'border-brand-border'} rounded-lg p-3 text-sm text-white outline-none focus:border-blue-500 transition-colors disabled:opacity-50`}
+                            value={reminderForm.email}
+                            onChange={e => {
+                              setReminderForm({ ...reminderForm, email: e.target.value });
+                              const saved = JSON.parse(localStorage.getItem('clueai_saved_emails') || '[]');
+                              const matches = e.target.value ? saved.filter((s: string) => s.toLowerCase().includes(e.target.value.toLowerCase())) : saved;
+                              setShowReminderEmailSuggest(matches.length > 0);
+                            }}
+                            onFocus={() => {
+                              const saved = JSON.parse(localStorage.getItem('clueai_saved_emails') || '[]');
+                              if (saved.length > 0) {
+                                setShowReminderEmailSuggest(true);
+                              }
+                            }}
+                            onBlur={() => setTimeout(() => setShowReminderEmailSuggest(false), 200)}
+                          />
+                          {showReminderEmailSuggest && JSON.parse(localStorage.getItem('clueai_saved_emails') || '[]').length > 0 && (
+                            <div className="absolute top-full left-0 w-full mt-2 bg-brand-bg/95 backdrop-blur-xl border border-brand-border rounded-lg shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200 max-h-40 overflow-y-auto custom-scrollbar">
+                              <div className="px-4 py-2 bg-black/20 border-b border-brand-border/50 flex items-center justify-between">
+                                <span className="text-[10px] font-bold text-brand-accent uppercase tracking-wider mb-0.5">Suggested Emails</span>
+                                <span className="text-[9px] text-white/40">Verified Status</span>
+                              </div>
+                              {(JSON.parse(localStorage.getItem('clueai_saved_emails') || '[]') as string[])
+                                .filter(s => !reminderForm.email || s.toLowerCase().includes(reminderForm.email.toLowerCase()))
+                                .map((email, idx) => {
+                                  const verified = isEmailVerified(email);
+                                  return (
+                                    <div
+                                      key={idx}
+                                      className="px-4 py-2 hover:bg-white/10 cursor-pointer flex items-center justify-between transition-colors border-b border-brand-border/30 last:border-0"
+                                      onMouseDown={(e) => {
+                                        e.preventDefault();
+                                        setReminderForm({ ...reminderForm, email });
+                                        setShowReminderEmailSuggest(false);
+                                      }}
+                                    >
+                                      <span className="text-sm text-white font-mono">{email}</span>
+                                      {verified && (
+                                        <span className="inline-flex items-center gap-1 text-[9px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">
+                                          <ShieldCheck size={10} className="text-emerald-400" /> Verified
+                                        </span>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                            </div>
+                          )}
+                          {showReminderErrors && !reminderForm.email && <p className="text-rose-500 text-[10px] mt-1 font-bold">This field is required.</p>}
+                          {showReminderErrors && reminderForm.email && !/^\S+@\S+\.\S+$/.test(reminderForm.email) && <p className="text-rose-500 text-[10px] mt-1 font-bold">Please enter a valid email address.</p>}
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-brand-subtext uppercase mb-1 flex justify-between">
+                            <span>Date</span>
+                            {getDayOfWeek(reminderForm.date) && <span className="text-blue-400 capitalize">{getDayOfWeek(reminderForm.date)}</span>}
+                          </label>
+                          <input type="text" placeholder="DD-MM-YYYY" disabled={reminderPopupMode === 'preview'} className={`w-full bg-black/40 border ${(showReminderErrors && !reminderForm.date) || validateDateTime(reminderForm.date, reminderForm.time, reminderForm.ampm).dateError ? 'border-rose-500/50' : 'border-brand-border'} rounded-lg p-3 text-sm text-white outline-none focus:border-blue-500 transition-colors disabled:opacity-50`} value={reminderForm.date} onChange={e => handleDateChange(e.target.value, reminderForm, setReminderForm)} />
+                          {showReminderErrors && !reminderForm.date && <p className="text-rose-500 text-[10px] mt-1 font-bold">This field is required.</p>}
+                          {validateDateTime(reminderForm.date, reminderForm.time, reminderForm.ampm).dateError && <p className="text-rose-500 text-[10px] mt-1 font-bold">{validateDateTime(reminderForm.date, reminderForm.time, reminderForm.ampm).dateError}</p>}
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-brand-subtext uppercase mb-1">Time</label>
+                          <div className="relative">
+                            <input type="text" placeholder="HH:MM" disabled={reminderPopupMode === 'preview'} className={`w-full bg-black/40 border ${(showReminderErrors && !reminderForm.time) || (reminderPopupMode !== 'preview' && validateDateTime(reminderForm.date, reminderForm.time, reminderForm.ampm).timeError) ? 'border-rose-500/50' : 'border-brand-border'} rounded-lg p-3 text-sm text-white outline-none focus:border-blue-500 transition-colors pr-16 disabled:opacity-50`} value={reminderForm.time} onChange={e => handleTimeChange(e.target.value, reminderForm, setReminderForm)} />
+                            <button
+                              disabled={reminderPopupMode === 'preview'}
+                              onClick={() => setReminderForm({ ...reminderForm, ampm: reminderForm.ampm === 'AM' ? 'PM' : 'AM' })}
+                              className="absolute right-2 top-1/2 -translate-y-1/2 bg-blue-500/20 text-blue-400 px-2 py-1 rounded text-xs font-bold flex items-center gap-1 hover:bg-blue-500/30 transition-colors disabled:opacity-50"
+                            >
+                              {reminderForm.ampm} <RefreshCcw size={10} />
+                            </button>
+                          </div>
+                          {showReminderErrors && !reminderForm.time && <p className="text-rose-500 text-[10px] mt-1 font-bold">This field is required.</p>}
+                          {reminderPopupMode !== 'preview' && validateDateTime(reminderForm.date, reminderForm.time, reminderForm.ampm).timeError && <p className="text-rose-500 text-[10px] mt-1 font-bold">{validateDateTime(reminderForm.date, reminderForm.time, reminderForm.ampm).timeError}</p>}
+                        </div>
+                      </div>
+                      <div className="px-6 py-4 border-t border-white/5 flex justify-end gap-3 bg-black/20">
+                        {reminderPopupMode === 'preview' ? (() => {
+                          let isPast = false;
+                          try {
+                            const [d, m, y] = reminderForm.date.split('-');
+                            const [h, min] = reminderForm.time.split(':');
+                            let hours = parseInt(h);
+                            if (reminderForm.ampm === 'PM' && hours < 12) hours += 12;
+                            if (reminderForm.ampm === 'AM' && hours === 12) hours = 0;
+                            const targetDate = new Date(parseInt(y), parseInt(m) - 1, parseInt(d), hours, parseInt(min));
+                            isPast = new Date() > targetDate;
+                          } catch (e) { }
+
+                          return (
+                            <button
+                              onClick={() => setReminderPopupMode('edit')}
+                              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold flex items-center gap-2 transition-all shadow-lg"
+                            >
+                              <Edit2 size={16} /> {isPast ? 'Resend' : 'Edit'}
+                            </button>
+                          );
+                        })() : (
+                          <>
+                            {emailSendStatus === 'sending' && (
+                              <div className="px-5 py-2.5 flex items-center justify-center h-[44px]">
+                                <Loader2 size={24} className="text-blue-500 animate-spin" />
+                              </div>
+                            )}
+                            {emailSendStatus === 'success' && (
+                              <div className="px-5 py-2.5 flex items-center justify-center h-[44px] gap-2 text-green-500 font-bold">
+                                <CheckCircle2 size={24} /> Scheduled
+                              </div>
+                            )}
+                            {emailSendStatus === 'idle' && (
+                              <button
+                                onClick={() => {
+                                  const { dateError, timeError } = validateDateTime(reminderForm.date, reminderForm.time, reminderForm.ampm);
+                                  const dateValid = !dateError && reminderForm.date;
+                                  const timeValid = !timeError && reminderForm.time;
+                                  const emailValid = /^\S+@\S+\.\S+$/.test(reminderForm.email);
+
+                                  if (!reminderForm.name || !reminderForm.jobTitle || !emailValid || !dateValid || !timeValid) {
+                                    setShowReminderErrors(true);
+                                    return;
+                                  }
+                                  setShowReminderErrors(false);
+
+                                  const emailTrimmed = reminderForm.email.trim();
+                                  const executeSchedule = () => {
+                                    markEmailVerified(emailTrimmed);
+                                    const currentId = reminderForm.id || Date.now().toString();
+                                    const templateParams = {
+                                      id: currentId,
+                                      type: 'reminder',
+                                      to_name: reminderForm.name,
+                                      to_email: emailTrimmed,
+                                      company_name: reminderForm.name,
+                                      job_title: reminderForm.jobTitle,
+                                      date: reminderForm.date,
+                                      time: `${reminderForm.time} ${reminderForm.ampm}`,
+                                    };
+
+                                    setEmailSendStatus('sending');
+                                    const doSchedule = () => {
+                                      fetch(GOOGLE_SCRIPT_URL, {
+                                        method: 'POST',
+                                        mode: 'no-cors',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify(templateParams)
+                                      })
+                                        .then(() => {
+                                          setEmailSendStatus('success');
+                                          setReminderProfiles(prev => {
+                                            if (prev.some(p => p.id === currentId)) {
+                                              return prev.map(p => p.id === currentId ? { ...reminderForm, id: currentId } : p);
+                                            }
+                                            return [{ ...reminderForm, id: currentId }, ...prev];
+                                          });
+
+                                          setTimeout(() => {
+                                            setShowReminderPopup(false);
+                                            setEmailSendStatus('idle');
+                                          }, 1500);
+                                        })
+                                        .catch(err => {
+                                          setEmailSendStatus('idle');
+                                          console.error('Google Script Error:', err);
+                                          setAlertMessage({ title: 'Email Error', message: `Failed to schedule. Error: ${err.message}`, type: 'error' });
+                                        });
+                                    };
+
+                                    if (reminderForm.id) {
+                                      fetch(GOOGLE_SCRIPT_URL, {
+                                        method: 'POST', mode: 'no-cors',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ action: 'delete', id: reminderForm.id })
+                                      }).then(doSchedule).catch(doSchedule);
+                                    } else {
+                                      doSchedule();
+                                    }
+                                  };
+
+                                  if (isEmailVerified(emailTrimmed)) {
+                                    executeSchedule();
+                                  } else {
+                                    triggerOtpVerification('reminder', emailTrimmed, executeSchedule);
+                                  }
+                                }}
+                                className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold flex items-center gap-2 transition-all shadow-lg"
+                              >
+                                Send Reminder via Email
+                              </button>
+                            )}
+                            <button
+                              onClick={() => {
+                                const { dateError, timeError } = validateDateTime(reminderForm.date, reminderForm.time, reminderForm.ampm);
+                                const dateValid = !dateError && reminderForm.date;
+                                const timeValid = !timeError && reminderForm.time;
+                                const emailValid = /^\S+@\S+\.\S+$/.test(reminderForm.email);
+
+                                if (!reminderForm.name || !reminderForm.jobTitle || !emailValid || !dateValid || !timeValid) {
+                                  setShowReminderErrors(true);
+                                  return;
+                                }
+                                setShowReminderErrors(false);
+                                const currentEmails = JSON.parse(localStorage.getItem('clueai_saved_emails') || '[]');
+                                if (!currentEmails.includes(reminderForm.email)) {
+                                  currentEmails.unshift(reminderForm.email);
+                                  localStorage.setItem('clueai_saved_emails', JSON.stringify(currentEmails));
+                                }
+                                localStorage.setItem('clueai_saved_email', reminderForm.email);
+
+                                const currentId = reminderForm.id || Date.now().toString();
+                                setReminderProfiles(prev => {
+                                  if (prev.some(p => p.id === currentId)) {
+                                    return prev.map(p => p.id === currentId ? { ...reminderForm, id: currentId } : p);
+                                  }
+                                  return [{ ...reminderForm, id: currentId }, ...prev];
+                                });
+                                setShowReminderPopup(false);
+                              }}
+                              className="px-5 py-2.5 bg-brand-accent hover:bg-brand-accent/80 text-white rounded-xl font-bold flex items-center gap-2 transition-all shadow-lg"
+                            >
+                              <Save size={16} /> Save Profile
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {/* Notes Popup Editor */}
+                {showNotesPopup && (
+                  <div className="fixed inset-0 z-[300] bg-black/45 backdrop-blur-sm flex flex-col items-center justify-center p-8 animate-in fade-in duration-200">
+                    <div className={`w-full max-w-md bg-brand-secondary border border-teal-500/30 rounded-2xl shadow-[0_0_80px_rgba(20,184,166,0.15)] flex flex-col overflow-hidden ${!localNotesStealth ? 'stealth-exempt' : ''}`}>
+                      <div className="px-6 py-4 border-b border-teal-500/10 flex justify-between items-center bg-black/20">
+                        <div className="flex items-center gap-4">
+                          <h2 className="text-xl font-bold text-white flex items-center gap-2"><FileText size={18} className="text-teal-400" /> Note Profile Setup</h2>
+                          <button onClick={() => setLocalNotesStealth(!localNotesStealth)} className={`shield-toggle-btn p-1.5 rounded-lg transition-all hover:scale-105 active:scale-95 ${localNotesStealth ? 'bg-green-500/20 text-green-400' : 'bg-rose-500/20 text-rose-400'}`}>
+                            {localNotesStealth ? <Shield size={16} /> : <ShieldAlert size={16} />}
+                          </button>
+                        </div>
+                        <button onClick={() => setShowNotesPopup(false)} className="text-white/50 hover:text-white transition-colors"><X size={20} /></button>
+                      </div>
+
+                      <div className="p-6 flex flex-col gap-4 overflow-y-auto max-h-[60vh] custom-scrollbar">
+                        <div>
+                          <label className="block text-xs font-bold text-brand-subtext uppercase mb-1">Notes</label>
+                          <textarea
+                            placeholder="e.g. Discussed system design..."
+                            disabled={notesPopupMode === 'preview'}
+                            className={`w-full bg-black/40 border ${showNotesErrors && !notesForm.notes ? 'border-rose-500/50' : 'border-brand-border'} rounded-lg p-3 text-sm text-white outline-none focus:border-teal-500 transition-colors h-24 resize-none disabled:opacity-50`}
+                            value={notesForm.notes}
+                            onChange={e => setNotesForm({ ...notesForm, notes: e.target.value })}
+                          />
+                          {showNotesErrors && !notesForm.notes && <p className="text-rose-500 text-[10px] mt-1 font-bold">This field is required.</p>}
+                        </div>
+                        <div className="relative">
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="text-xs font-bold text-brand-subtext uppercase">Email ID</label>
+                            {notesForm.email.trim() && isEmailVerified(notesForm.email.trim()) && (
+                              <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold animate-in fade-in duration-200">
+                                <ShieldCheck size={11} className="text-emerald-400" /> Verified
+                              </span>
+                            )}
+                          </div>
+                          <input
+                            type="email"
+                            disabled={notesPopupMode !== 'create'}
+                            placeholder="e.g. user@example.com"
+                            className={`w-full bg-black/40 border ${showNotesErrors && (!notesForm.email || !/^\S+@\S+\.\S+$/.test(notesForm.email)) ? 'border-rose-500/50' : 'border-brand-border'} rounded-lg p-3 text-sm text-white outline-none focus:border-teal-500 transition-colors disabled:opacity-50`}
+                            value={notesForm.email}
+                            onChange={e => {
+                              setNotesForm({ ...notesForm, email: e.target.value });
+                              const saved = JSON.parse(localStorage.getItem('clueai_saved_emails') || '[]');
+                              const matches = e.target.value ? saved.filter((s: string) => s.toLowerCase().includes(e.target.value.toLowerCase())) : saved;
+                              setShowNotesEmailSuggest(matches.length > 0);
+                            }}
+                            onFocus={() => {
+                              const saved = JSON.parse(localStorage.getItem('clueai_saved_emails') || '[]');
+                              if (saved.length > 0) {
+                                setShowNotesEmailSuggest(true);
+                              }
+                            }}
+                            onBlur={() => setTimeout(() => setShowNotesEmailSuggest(false), 200)}
+                          />
+                          {showNotesEmailSuggest && JSON.parse(localStorage.getItem('clueai_saved_emails') || '[]').length > 0 && (
+                            <div className="absolute top-full left-0 w-full mt-2 bg-brand-bg/95 backdrop-blur-xl border border-brand-border rounded-lg shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200 max-h-40 overflow-y-auto custom-scrollbar">
+                              <div className="px-4 py-2 bg-black/20 border-b border-brand-border/50 flex items-center justify-between">
+                                <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider mb-0.5">Suggested Emails</span>
+                                <span className="text-[9px] text-white/40">Verified Status</span>
+                              </div>
+                              {(JSON.parse(localStorage.getItem('clueai_saved_emails') || '[]') as string[])
+                                .filter(s => !notesForm.email || s.toLowerCase().includes(notesForm.email.toLowerCase()))
+                                .map((email, idx) => {
+                                  const verified = isEmailVerified(email);
+                                  return (
+                                    <div
+                                      key={idx}
+                                      className="px-4 py-2 hover:bg-white/10 cursor-pointer flex items-center justify-between transition-colors border-b border-brand-border/30 last:border-0"
+                                      onMouseDown={(e) => {
+                                        e.preventDefault();
+                                        setNotesForm({ ...notesForm, email });
+                                        setShowNotesEmailSuggest(false);
+                                      }}
+                                    >
+                                      <span className="text-sm text-white font-mono">{email}</span>
+                                      {verified && (
+                                        <span className="inline-flex items-center gap-1 text-[9px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">
+                                          <ShieldCheck size={10} className="text-emerald-400" /> Verified
+                                        </span>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                            </div>
+                          )}
+                          {showNotesErrors && !notesForm.email && <p className="text-rose-500 text-[10px] mt-1 font-bold">This field is required.</p>}
+                          {showNotesErrors && notesForm.email && !/^\S+@\S+\.\S+$/.test(notesForm.email) && <p className="text-rose-500 text-[10px] mt-1 font-bold">Please enter a valid email address.</p>}
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-xs font-bold text-brand-subtext uppercase mb-1 flex justify-between">
+                              <span>Date</span>
+                              {getDayOfWeek(notesForm.date) && <span className="text-teal-400 capitalize">{getDayOfWeek(notesForm.date)}</span>}
+                            </label>
+                            <input type="text" placeholder="DD-MM-YYYY" disabled={notesPopupMode === 'preview'} className={`w-full bg-black/40 border ${(showNotesErrors && !notesForm.date) || validateDateTime(notesForm.date, notesForm.time, notesForm.ampm).dateError ? 'border-rose-500/50' : 'border-brand-border'} rounded-lg p-3 text-sm text-white outline-none focus:border-teal-500 transition-colors disabled:opacity-50`} value={notesForm.date} onChange={e => handleDateChange(e.target.value, notesForm, setNotesForm)} />
+                            {showNotesErrors && !notesForm.date && <p className="text-rose-500 text-[10px] mt-1 font-bold">Required.</p>}
+                            {validateDateTime(notesForm.date, notesForm.time, notesForm.ampm).dateError && <p className="text-rose-500 text-[10px] mt-1 font-bold">{validateDateTime(notesForm.date, notesForm.time, notesForm.ampm).dateError}</p>}
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-brand-subtext uppercase mb-1">Time</label>
+                            <div className="relative">
+                              <input type="text" placeholder="HH:MM" disabled={notesPopupMode === 'preview'} className={`w-full bg-black/40 border ${(showNotesErrors && !notesForm.time) || (notesPopupMode !== 'preview' && validateDateTime(notesForm.date, notesForm.time, notesForm.ampm).timeError) ? 'border-rose-500/50' : 'border-brand-border'} rounded-lg p-3 text-sm text-white outline-none focus:border-teal-500 transition-colors pr-16 disabled:opacity-50`} value={notesForm.time} onChange={e => handleTimeChange(e.target.value, notesForm, setNotesForm)} />
+                              <button
+                                disabled={notesPopupMode === 'preview'}
+                                onClick={() => setNotesForm({ ...notesForm, ampm: notesForm.ampm === 'AM' ? 'PM' : 'AM' })}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 bg-teal-500/20 text-teal-400 px-2 py-1 rounded text-xs font-bold flex items-center gap-1 hover:bg-teal-500/30 transition-colors disabled:opacity-50"
+                              >
+                                {notesForm.ampm} <RefreshCcw size={10} />
+                              </button>
+                            </div>
+                            {showNotesErrors && !notesForm.time && <p className="text-rose-500 text-[10px] mt-1 font-bold">Required.</p>}
+                            {notesPopupMode !== 'preview' && validateDateTime(notesForm.date, notesForm.time, notesForm.ampm).timeError && <p className="text-rose-500 text-[10px] mt-1 font-bold">{validateDateTime(notesForm.date, notesForm.time, notesForm.ampm).timeError}</p>}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="px-6 py-4 border-t border-white/5 flex justify-end gap-3 bg-black/20">
+                        {notesPopupMode === 'preview' ? (() => {
+                          let isPast = false;
+                          try {
+                            const [d, m, y] = notesForm.date.split('-');
+                            const [h, min] = notesForm.time.split(':');
+                            let hours = parseInt(h);
+                            if (notesForm.ampm === 'PM' && hours < 12) hours += 12;
+                            if (notesForm.ampm === 'AM' && hours === 12) hours = 0;
+                            const targetDate = new Date(parseInt(y), parseInt(m) - 1, parseInt(d), hours, parseInt(min));
+                            isPast = new Date() > targetDate;
+                          } catch (e) { }
+
+                          return (
+                            <button
+                              onClick={() => setNotesPopupMode('edit')}
+                              className="px-5 py-2.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-bold flex items-center gap-2 transition-all shadow-lg"
+                            >
+                              <Edit2 size={16} /> {isPast ? 'Resend' : 'Edit'}
+                            </button>
+                          );
+                        })() : (
+                          <>
+                            {emailSendStatus === 'sending' && (
+                              <div className="px-5 py-2.5 bg-teal-600/50 text-white rounded-xl font-bold flex items-center gap-2 border border-teal-500/50">
+                                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Sending & Saving...
+                              </div>
+                            )}
+                            {emailSendStatus === 'success' && (
+                              <div className="px-5 py-2.5 bg-green-500/20 text-green-400 rounded-xl font-bold flex items-center gap-2 border border-green-500/50">
+                                <CheckCircle2 size={16} /> Sent & Saved!
+                              </div>
+                            )}
+                            {emailSendStatus === 'idle' && (
+                              <button
+                                onClick={() => {
+                                  const { dateError, timeError } = validateDateTime(notesForm.date, notesForm.time, notesForm.ampm);
+                                  const dateValid = !dateError && notesForm.date;
+                                  const timeValid = !timeError && notesForm.time;
+                                  const emailValid = /^\S+@\S+\.\S+$/.test(notesForm.email);
+
+                                  if (!notesForm.notes || !emailValid || !dateValid || !timeValid) {
+                                    setShowNotesErrors(true);
+                                    return;
+                                  }
+                                  setShowNotesErrors(false);
+
+                                  const emailTrimmed = notesForm.email.trim();
+                                  const executeNotesSchedule = () => {
+                                    markEmailVerified(emailTrimmed);
+                                    const currentId = notesForm.id || Date.now().toString();
+                                    const templateParams = {
+                                      id: currentId,
+                                      type: 'note',
+                                      email: emailTrimmed,
+                                      date: notesForm.date,
+                                      time: `${notesForm.time} ${notesForm.ampm}`,
+                                      notes: notesForm.notes,
+                                    };
+
+                                    setEmailSendStatus('sending');
+                                    const doSchedule = () => {
+                                      fetch(GOOGLE_SCRIPT_URL, {
+                                        method: 'POST',
+                                        mode: 'no-cors',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify(templateParams)
+                                      })
+                                        .then(() => {
+                                          setEmailSendStatus('success');
+                                          setNotesProfiles(prev => {
+                                            if (prev.some(p => p.id === currentId)) {
+                                              return prev.map(p => p.id === currentId ? { ...notesForm, id: currentId } : p);
+                                            }
+                                            return [{ ...notesForm, id: currentId }, ...prev];
+                                          });
+
+                                          setTimeout(() => {
+                                            setShowNotesPopup(false);
+                                            setEmailSendStatus('idle');
+                                          }, 1500);
+                                        })
+                                        .catch(err => {
+                                          setEmailSendStatus('idle');
+                                          console.error('Google Script Error:', err);
+                                          setAlertMessage({ title: 'Email Error', message: `Failed to send. Error: ${err.message}`, type: 'error' });
+                                        });
+                                    };
+
+                                    if (notesForm.id) {
+                                      fetch(GOOGLE_SCRIPT_URL, {
+                                        method: 'POST', mode: 'no-cors',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ action: 'delete', id: notesForm.id })
+                                      }).then(doSchedule).catch(doSchedule);
+                                    } else {
+                                      doSchedule();
+                                    }
+                                  };
+
+                                  if (isEmailVerified(emailTrimmed)) {
+                                    executeNotesSchedule();
+                                  } else {
+                                    triggerOtpVerification('note', emailTrimmed, executeNotesSchedule);
+                                  }
+                                }}
+                                className="px-5 py-2.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-bold flex items-center gap-2 transition-all shadow-lg"
+                              >
+                                Send & Save Notes
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Virtual Keyboard Transcript Editor with Framer Motion & Native Physical Keyboard Support */}
+                <AnimatePresence>
+                  {showVirtualKeyboard && (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.18 }}
+                      className="fixed inset-0 z-[300] bg-black/90 backdrop-blur-2xl flex flex-col items-center justify-center p-6 md:p-8"
+                    >
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.94, y: 15 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.94, y: 15 }}
+                        transition={{ type: "spring", stiffness: 400, damping: 28 }}
+                        className="w-full max-w-4xl bg-[#0a0b12]/95 border border-cyan-500/30 rounded-2xl shadow-[0_25px_60px_rgba(0,0,0,0.95),0_0_35px_rgba(6,182,212,0.15)] flex flex-col overflow-hidden stealth-exempt"
+                      >
+                        <div className="flex justify-between items-center bg-white/[0.03] px-6 py-4 border-b border-white/10">
+                          <h2 className="text-base font-black text-white flex items-center gap-2">
+                            <FileText size={18} className="text-cyan-400" /> Virtual & Physical Keyboard Editor
+                          </h2>
+                          <div className="flex gap-2 text-[10.5px] text-white/50 uppercase font-black tracking-wider">
+                            <span className="bg-black/40 border border-white/10 px-2 py-1 rounded">Enter: Save</span>
+                            <span className="bg-black/40 border border-white/10 px-2 py-1 rounded">Shift+Enter: New Line</span>
+                            <span className="bg-black/40 border border-white/10 px-2 py-1 rounded text-cyan-300">Physical Keyboard Ready</span>
+                          </div>
+                          <button
+                            onClick={() => {
+                              setShowVirtualKeyboard(false);
+                              if (globalHotkeysEnabled && isRecording) ipcRenderer.invoke('toggle-global-hotkeys', true);
+                            }}
+                            className="text-white/60 hover:text-white transition-colors bg-white/5 hover:bg-rose-500/80 rounded-lg px-3.5 py-1.5 flex items-center gap-1.5 text-xs font-bold border border-white/10"
+                          >
+                            <X size={15} /> Cancel (Esc)
+                          </button>
+                        </div>
+
+                        <textarea
+                          ref={virtualKeyboardTextareaRef}
+                          autoFocus
+                          onFocus={() => {
+                            ipcRenderer.invoke('toggle-global-hotkeys', false);
+                          }}
+                          className="w-full h-56 bg-transparent text-white p-6 outline-none resize-none text-lg font-medium leading-relaxed custom-scrollbar placeholder-white/20 select-text"
+                          value={editTranscript}
+                          onChange={(e) => setEditTranscript(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              e.preventDefault();
+                              setShowVirtualKeyboard(false);
+                              if (globalHotkeysEnabled && isRecording) ipcRenderer.invoke('toggle-global-hotkeys', true);
+                            } else if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.ctrlKey) {
+                              e.preventDefault();
+                              setTranscript(editTranscript);
+                              setFinalizedText(editTranscript);
+                              setInterimText('');
+                              finalizedTranscriptRef.current = editTranscript;
+                              interimTranscriptRef.current = '';
+                              clearAudioBuffer();
+                              setShowVirtualKeyboard(false);
+                              if (globalHotkeysEnabled && isRecording) ipcRenderer.invoke('toggle-global-hotkeys', true);
+                            }
+                            // Shift+Enter, Alt+Enter, Ctrl+Enter and all physical typing keys work natively with 0 interference!
+                          }}
+                          placeholder="Type question or prompt with your physical keyboard, or click on-screen buttons below..."
+                        />
+
+                        <div className="bg-black/60 p-4 flex flex-col gap-2 items-center border-t border-white/10 select-none">
+                          <div className="flex flex-col gap-1.5 w-full max-w-4xl">
+                            {/* Special characters row */}
+                            <div className="flex gap-1.5 w-full justify-center mb-1">
+                              {['@', '#', '$', '%', '&', '*', '(', ')', '{', '}', '[', ']', '<', '>', '_', '+', '-', '=', '/', '\\', '|'].map(key => (
+                                <button
+                                  key={key}
+                                  onMouseDown={(e) => e.preventDefault()}
+                                  onClick={() => {
+                                    const ta = virtualKeyboardTextareaRef.current;
+                                    if (ta) {
+                                      const start = ta.selectionStart ?? editTranscript.length;
+                                      const end = ta.selectionEnd ?? editTranscript.length;
+                                      const updated = editTranscript.slice(0, start) + key + editTranscript.slice(end);
+                                      setEditTranscript(updated);
+                                      requestAnimationFrame(() => {
+                                        ta.focus();
+                                        ta.selectionStart = ta.selectionEnd = start + key.length;
+                                      });
+                                    } else {
+                                      setEditTranscript(prev => prev + key);
+                                    }
+                                  }}
+                                  className="w-8 h-8 bg-cyan-500/10 hover:bg-cyan-500/30 text-cyan-300 rounded-lg font-bold text-sm transition-all flex items-center justify-center border border-cyan-500/20 active:scale-95"
+                                >
+                                  {key}
+                                </button>
+                              ))}
+                            </div>
+                            {[
+                              ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
+                              ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+                              ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';', "'"],
+                              ['z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '?']
+                            ].map((row, i) => (
+                              <div key={i} className="flex gap-1.5 w-full justify-center">
+                                {row.map(key => (
+                                  <button
+                                    key={key}
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    onClick={() => {
+                                      const ta = virtualKeyboardTextareaRef.current;
+                                      if (ta) {
+                                        const start = ta.selectionStart ?? editTranscript.length;
+                                        const end = ta.selectionEnd ?? editTranscript.length;
+                                        const updated = editTranscript.slice(0, start) + key + editTranscript.slice(end);
+                                        setEditTranscript(updated);
+                                        requestAnimationFrame(() => {
+                                          ta.focus();
+                                          ta.selectionStart = ta.selectionEnd = start + key.length;
+                                        });
+                                      } else {
+                                        setEditTranscript(prev => prev + key);
+                                      }
+                                    }}
+                                    className="w-10 h-10 bg-white/5 hover:bg-white/20 active:bg-white/30 text-white rounded-lg font-bold uppercase text-sm border border-white/5 shadow-sm transition-all flex items-center justify-center"
+                                  >
+                                    {key}
+                                  </button>
+                                ))}
+                              </div>
+                            ))}
+
+                            <div className="flex gap-2 w-full justify-center mt-2">
+                              <button
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                  const ta = virtualKeyboardTextareaRef.current;
+                                  if (ta) {
+                                    const start = ta.selectionStart ?? editTranscript.length;
+                                    const end = ta.selectionEnd ?? editTranscript.length;
+                                    if (start === end && start > 0) {
+                                      const updated = editTranscript.slice(0, start - 1) + editTranscript.slice(end);
+                                      setEditTranscript(updated);
+                                      requestAnimationFrame(() => {
+                                        ta.focus();
+                                        ta.selectionStart = ta.selectionEnd = start - 1;
+                                      });
+                                    } else if (start !== end) {
+                                      const updated = editTranscript.slice(0, start) + editTranscript.slice(end);
+                                      setEditTranscript(updated);
+                                      requestAnimationFrame(() => {
+                                        ta.focus();
+                                        ta.selectionStart = ta.selectionEnd = start;
+                                      });
+                                    }
+                                  } else {
+                                    setEditTranscript(prev => prev.slice(0, -1));
+                                  }
+                                }}
+                                className="px-6 py-3 bg-white/5 hover:bg-rose-500/80 text-white rounded-xl font-bold flex-[1] border border-white/10 transition-all active:scale-95"
+                              >
+                                Backspace
+                              </button>
+                              <button
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                  const ta = virtualKeyboardTextareaRef.current;
+                                  if (ta) {
+                                    const start = ta.selectionStart ?? editTranscript.length;
+                                    const end = ta.selectionEnd ?? editTranscript.length;
+                                    const updated = editTranscript.slice(0, start) + '\n' + editTranscript.slice(end);
+                                    setEditTranscript(updated);
+                                    requestAnimationFrame(() => {
+                                      ta.focus();
+                                      ta.selectionStart = ta.selectionEnd = start + 1;
+                                    });
+                                  } else {
+                                    setEditTranscript(prev => prev + '\n');
+                                  }
+                                }}
+                                className="px-6 py-3 bg-white/5 hover:bg-white/20 text-white rounded-xl font-bold flex-[1] border border-white/10 transition-all flex flex-col items-center justify-center gap-0.5 leading-none active:scale-95"
+                              >
+                                <span>Next Line</span>
+                                <span className="text-[10px] opacity-70 font-normal">(Shift+Enter)</span>
+                              </button>
+                              <button
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                  const ta = virtualKeyboardTextareaRef.current;
+                                  if (ta) {
+                                    const start = ta.selectionStart ?? editTranscript.length;
+                                    const end = ta.selectionEnd ?? editTranscript.length;
+                                    const updated = editTranscript.slice(0, start) + ' ' + editTranscript.slice(end);
+                                    setEditTranscript(updated);
+                                    requestAnimationFrame(() => {
+                                      ta.focus();
+                                      ta.selectionStart = ta.selectionEnd = start + 1;
+                                    });
+                                  } else {
+                                    setEditTranscript(prev => prev + ' ');
+                                  }
+                                }}
+                                className="px-6 py-3 bg-white/5 hover:bg-white/20 text-white rounded-xl font-bold flex-[2] border border-white/10 transition-all active:scale-95"
+                              >
+                                Space
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setTranscript(editTranscript);
+                                  setFinalizedText(editTranscript);
+                                  setInterimText('');
+                                  finalizedTranscriptRef.current = editTranscript;
+                                  interimTranscriptRef.current = '';
+                                  clearAudioBuffer();
+                                  setShowVirtualKeyboard(false);
+                                  if (globalHotkeysEnabled && isRecording) ipcRenderer.invoke('toggle-global-hotkeys', true);
+                                }}
+                                className="px-6 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-[0_0_20px_rgba(6,182,212,0.4)] rounded-xl font-bold flex-[1] border border-cyan-400/40 transition-all flex flex-col items-center justify-center gap-0.5 leading-none active:scale-95"
+                              >
+                                <span>Done / Save</span>
+                                <span className="text-[10px] opacity-90 font-normal">(Enter)</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Alert Message Modal */}
+
+                {stealthWarningToast && (
+                  <div
+                    className="fixed z-[9999] bg-rose-500/90 text-white px-3 py-1.5 rounded-lg shadow-xl font-bold flex items-center justify-center gap-2 text-[11px] animate-in zoom-in duration-200 backdrop-blur-md pointer-events-none whitespace-nowrap"
+                    style={{
+                      top: Math.max(10, stealthWarningToast.y) + 'px',
+                      left: stealthWarningToast.x + 'px',
+                      transform: 'translateX(-50%)'
+                    }}
+                  >
+                    {stealthWarningToast.isShieldToast && <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-r-[6px] border-b-[6px] border-l-transparent border-r-transparent border-b-rose-500/90" />}
+                    {stealthWarningToast.isShieldToast ? (
+                      <><ShieldAlert size={14} /> Turn OFF the shield above to type.</>
+                    ) : (
+                      <><ShieldAlert size={14} /> Shield is ON. Cannot type here.</>
+                    )}
+                  </div>
+                )}
+
+                {alertMessage && (
+                  <div className="fixed inset-0 z-[400] bg-black/50 backdrop-blur-sm flex flex-col items-center justify-center p-8 animate-in fade-in duration-200">
+                    <div className={`w-full max-w-md bg-brand-secondary border ${alertMessage.type === 'error' ? 'border-rose-500/50' : alertMessage.type === 'success' ? 'border-green-500/50' : 'border-brand-accent/50'} rounded-2xl shadow-2xl flex flex-col overflow-hidden`}>
+                      <div className="px-6 py-4 flex flex-col gap-3 mt-2">
+                        <h3 className={`font-black text-xl tracking-wide flex items-center gap-2 ${alertMessage.type === 'error' ? 'text-rose-500' : alertMessage.type === 'success' ? 'text-green-400' : 'text-brand-accent'}`}>
+                          {alertMessage.type === 'error' ? <XCircle size={20} /> : alertMessage.type === 'success' ? <CheckCircle2 size={20} /> : <AlertTriangle size={20} />}
+                          {alertMessage.title}
+                        </h3>
+                        <p className="text-sm font-medium leading-relaxed text-white/80 pb-2">
+                          {alertMessage.message}
+                        </p>
+                      </div>
+                      <div className="bg-black/40 px-6 py-4 border-t border-brand-border/50 flex justify-end gap-2.5">
+                        <button
+                          onClick={restartApp}
+                          className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg font-bold text-sm transition-colors shadow-lg flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <RefreshCw size={14} />
+                          Restart ClueAI
+                        </button>
+                        <button
+                          onClick={() => setAlertMessage(null)}
+                          className={`px-6 py-2 ${alertMessage.type === 'error' ? 'bg-rose-500 hover:bg-rose-400' : alertMessage.type === 'success' ? 'bg-green-600 hover:bg-green-500' : 'bg-brand-accent hover:bg-brand-accentSec'} text-white rounded-lg font-bold text-sm transition-colors shadow-lg cursor-pointer`}
+                        >
+                          OK
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* First-Time User Onboarding & Email Verification Modal (v5.8.9 - Horizontal Minimal Redesign) */}
+                <AnimatePresence>
+                  {showOnboardingModal && (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="fixed inset-0 z-[600] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 pointer-events-auto select-none stealth-exempt"
+                    >
+                      <motion.div
+                        initial={{ scale: 0.94, opacity: 0, y: 16 }}
+                        animate={{ scale: 1, opacity: 1, y: 0 }}
+                        exit={{ scale: 0.94, opacity: 0, y: 16 }}
+                        transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                        className="onboarding-modal-container relative w-full max-w-3xl bg-[#080b15]/98 border border-cyan-500/40 rounded-3xl shadow-[0_25px_80px_rgba(0,0,0,0.95),0_0_50px_rgba(6,182,212,0.22)] overflow-hidden flex flex-col"
+                      >
+                        {/* Top Cyberpunk Accent Line */}
+                        <div className="h-1.5 w-full bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-600 shadow-[0_0_15px_rgba(34,211,238,0.5)]" />
+
+                        {/* Top-Right Window Control Icons for Starting Panel */}
+                        <div className="absolute top-3.5 right-3.5 z-40 flex items-center gap-1.5 bg-black/60 border border-white/10 rounded-xl p-1 backdrop-blur-md">
+                          <button
+                            onClick={restartApp}
+                            title="Restart Clue AI (Ctrl + Shift + R)"
+                            className="p-1.5 hover:bg-cyan-500/20 text-white/60 hover:text-cyan-300 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <RefreshCw size={13} />
+                          </button>
+                          <button
+                            onClick={minimizeApp}
+                            title="Minimize Window (Ctrl + Shift + K)"
+                            className="p-1.5 hover:bg-white/10 text-white/60 hover:text-white rounded-lg transition-colors cursor-pointer"
+                          >
+                            <Minus size={13} />
+                          </button>
+                          <button
+                            onClick={closeApp}
+                            title="Close & Terminate Processes (Ctrl + Shift + X)"
+                            className="p-1.5 hover:bg-rose-500/20 text-white/60 hover:text-rose-400 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <X size={13} />
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-12 min-h-[420px]">
+                          {/* Left Column: Branding, Logo & Stealth Status */}
+                          <div className="md:col-span-5 bg-gradient-to-b from-[#0d1322] via-[#090d1a] to-[#070a14] p-7 sm:p-8 flex flex-col justify-between border-b md:border-b-0 md:border-r border-white/[0.08] relative overflow-hidden">
+                            {/* Ambient Glow Orbs */}
+                            <div className="absolute -top-16 -left-16 w-44 h-44 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
+                            <div className="absolute -bottom-16 -right-16 w-44 h-44 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
+
+                            <div className="relative z-10">
+                              {/* Clue AI Logo & App Identity */}
+                              <div className="flex items-center gap-3.5 mb-5">
+                                <div className="w-13 h-13 rounded-2xl bg-[#0b1020] border border-cyan-400/40 p-2 flex items-center justify-center shadow-[0_0_25px_rgba(6,182,212,0.35)] shrink-0">
+                                  <img src="./logo.png" alt="Clue AI" className="w-9 h-9 object-contain" />
+                                </div>
+                                <div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xl font-black text-white tracking-tight">Clue AI</span>
+                                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">v{appVersion}</span>
+                                  </div>
+                                  <p className="text-[11px] text-cyan-300/70 font-medium">Next-Gen Stealth Workspace</p>
+                                </div>
+                              </div>
+
+                              {/* Key Highlights */}
+                              <div className="space-y-3.5 my-5">
+                                <div className="flex items-start gap-2.5">
+                                  <div className="w-5 h-5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0 mt-0.5">
+                                    <Sparkles size={11} className="text-cyan-300" />
+                                  </div>
+                                  <div>
+                                    <p className="text-xs font-bold text-white/90">Zero-Footprint Stealth</p>
+                                    <p className="text-[10px] text-white/50 leading-tight">Invisible to screen share and recording utilities.</p>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-start gap-2.5">
+                                  <div className="w-5 h-5 rounded-lg bg-blue-500/15 border border-blue-500/30 flex items-center justify-center shrink-0 mt-0.5">
+                                    <Mail size={11} className="text-blue-300" />
+                                  </div>
+                                  <div>
+                                    <p className="text-xs font-bold text-white/90">Instant Cloud Dispatches</p>
+                                    <p className="text-[10px] text-white/50 leading-tight">Interview reminders and verified notes sent directly to your inbox.</p>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Shield Protection Status Pill (OFF during setup) */}
+                            <div className="relative z-10 pt-4 border-t border-white/[0.08]">
+                              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-bold shadow-sm">
+                                <ShieldAlert size={14} className="text-amber-400 shrink-0" />
+                                <span>Protection: Shield OFF</span>
+                              </div>
+                              <p className="text-[10px] text-white/45 leading-normal mt-1.5">
+                                Shield is kept OFF on this setup page so you can type freely. Full anti-detection engages once setup completes.
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Right Column: Setup Form */}
+                          <div className="md:col-span-7 p-7 sm:p-8 bg-[#080b15] flex flex-col justify-center relative">
+                            <div className="mb-5">
+                              <span className="text-[10px] font-black uppercase tracking-widest text-cyan-400 bg-cyan-950/60 border border-cyan-500/30 px-2.5 py-0.5 rounded-md inline-block mb-1.5">
+                                Candidate Setup
+                              </span>
+                              <h2 className="text-xl font-black text-white tracking-tight">
+                                Welcome to Clue AI
+                              </h2>
+                              <p className="text-xs text-white/60 mt-1">
+                                Configure your profile and verify your inbox to get started.
+                              </p>
+                            </div>
+
+                            <div className="space-y-4">
+                              {/* Full Name Input */}
+                              <div>
+                                <label className="block text-[11px] font-bold text-cyan-400/90 uppercase tracking-wider mb-1.5">
+                                  Your Full Name <span className="text-rose-400">*</span>
+                                </label>
+                                <div className="relative">
+                                  <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
+                                  <input
+                                    type="text"
+                                    value={onboardingName}
+                                    onChange={(e) => {
+                                      setOnboardingName(e.target.value);
+                                      if (onboardingError) setOnboardingError('');
+                                    }}
+                                    placeholder="e.g. Farhan Khalid"
+                                    autoFocus
+                                    className="w-full bg-white/[0.04] border border-white/10 focus:border-cyan-400 focus:bg-white/[0.07] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-white/30 outline-none transition-all shadow-inner"
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Email Address Input */}
+                              <div className="relative">
+                                <div className="flex items-center justify-between mb-1.5">
+                                  <label className="block text-[11px] font-bold text-cyan-400/90 uppercase tracking-wider">
+                                    Your Email Address <span className="text-rose-400">*</span>
+                                  </label>
+                                  {isEmailVerified(onboardingEmail.trim().toLowerCase()) && (
+                                    <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-md">
+                                      <ShieldCheck size={11} className="text-emerald-400" /> Verified
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="relative">
+                                  <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
+                                  <input
+                                    type="email"
+                                    value={onboardingEmail}
+                                    onChange={(e) => {
+                                      setOnboardingEmail(e.target.value);
+                                      if (onboardingError) setOnboardingError('');
+                                    }}
+                                    onFocus={() => setShowOnboardingEmailSuggest(true)}
+                                    onBlur={() => setTimeout(() => setShowOnboardingEmailSuggest(false), 200)}
+                                    placeholder="e.g. farhan@example.com"
+                                    className="w-full bg-white/[0.04] border border-white/10 focus:border-cyan-400 focus:bg-white/[0.07] rounded-xl pl-10 pr-24 py-2.5 text-xs text-white placeholder-white/30 outline-none transition-all shadow-inner font-mono"
+                                  />
+                                  {isEmailVerified(onboardingEmail.trim().toLowerCase()) && (
+                                    <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-400 pointer-events-none flex items-center gap-1 font-bold text-[11px]" title="Email Verified">
+                                      <CheckCircle2 size={16} className="text-emerald-400" />
+                                    </span>
+                                  )}
+                                </div>
+
+                                {/* Saved Email Auto-suggestions */}
+                                {showOnboardingEmailSuggest && (JSON.parse(localStorage.getItem('clueai_saved_emails') || '[]') as string[]).length > 0 && (
+                                  <div className="absolute left-0 right-0 top-full mt-1.5 p-2 bg-[#0d1222] border border-cyan-500/30 rounded-xl shadow-2xl z-30 max-h-36 overflow-y-auto">
+                                    <div className="text-[10px] font-bold text-cyan-400/80 uppercase px-2 py-0.5 mb-1">Saved Inboxes</div>
+                                    {(JSON.parse(localStorage.getItem('clueai_saved_emails') || '[]') as string[]).map((email) => (
+                                      <button
+                                        key={email}
+                                        type="button"
+                                        onMouseDown={(e) => {
+                                          e.preventDefault();
+                                          setOnboardingEmail(email);
+                                          setShowOnboardingEmailSuggest(false);
+                                          if (onboardingError) setOnboardingError('');
+                                        }}
+                                        className="w-full flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-cyan-500/15 text-left text-xs font-mono text-white/80 transition-all cursor-pointer"
+                                      >
+                                        <span>{email}</span>
+                                        {isEmailVerified(email) && (
+                                          <span className="flex items-center gap-1 text-[10px] text-emerald-400 font-sans font-semibold">
+                                            <ShieldCheck size={11} /> Verified
+                                          </span>
+                                        )}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Error Alert */}
+                              {onboardingError && (
+                                <div className="bg-rose-500/15 border border-rose-500/30 rounded-xl p-2.5 flex items-center gap-2 text-rose-300 text-xs font-semibold">
+                                  <AlertTriangle size={14} className="shrink-0 text-rose-400" />
+                                  <span>{onboardingError}</span>
+                                </div>
+                              )}
+
+                              {/* Submit CTA */}
+                              <button
+                                onClick={handleCompleteOnboarding}
+                                disabled={onboardingIsSubmitting}
+                                className="w-full mt-2 py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-600 hover:from-cyan-300 hover:to-blue-400 text-white shadow-[0_0_25px_rgba(6,182,212,0.45)] border border-cyan-300/50 hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                              >
+                                {onboardingIsSubmitting ? (
+                                  <>
+                                    <Loader2 size={15} className="animate-spin" />
+                                    <span>Configuring Profile...</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <ShieldCheck size={15} />
+                                    <span>{isEmailVerified(onboardingEmail.trim().toLowerCase()) ? 'Launch Clue AI' : 'Verify & Launch Clue AI'}</span>
+                                  </>
+                                )}
+                              </button>
+
+                              <p className="text-[10px] text-white/40 text-center leading-normal pt-1">
+                                {isEmailVerified(onboardingEmail.trim().toLowerCase())
+                                  ? 'Your email is already verified. Clue AI will launch immediately.'
+                                  : 'A 6-digit verification code will be sent to your inbox for instant confirmation.'}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {showUsernamePrompt && (
+                  <div className="fixed inset-0 z-[500] bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-8 animate-in fade-in zoom-in duration-200">
+                    <div className={`w-full max-w-sm bg-brand-secondary border border-brand-border rounded-3xl shadow-2xl flex flex-col overflow-hidden ${!localRenameStealth ? 'stealth-exempt' : ''}`}>
+                      <div className="p-8 pb-6 bg-[#18181b]/50">
+                        <div className="flex justify-between items-start mb-6">
+                          <div>
+                            <div className="flex items-center gap-3 mb-1">
+                              <h2 className="text-lg font-bold tracking-tight text-white m-0">Your Name</h2>
+                              <button onClick={() => setLocalRenameStealth(!localRenameStealth)} className={`shield-toggle-btn p-1.5 rounded-lg transition-all hover:scale-105 active:scale-95 ${localRenameStealth ? 'bg-green-500/20 text-green-400' : 'bg-rose-500/20 text-rose-400'}`}>
+                                {localRenameStealth ? <Shield size={16} /> : <ShieldAlert size={16} />}
+                              </button>
+                            </div>
+                            <p className="text-xs text-brand-subtext leading-relaxed">This name will be attached to your exported sessions.</p>
+                          </div>
+                        </div>
+                        <div className="w-full">
+                          <input
+                            type="text"
+                            value={tempUsername}
+                            onChange={(e) => setTempUsername(e.target.value)}
+                            placeholder="e.g. John Doe"
+                            className="w-full bg-black/50 border border-brand-border rounded-lg px-4 py-2.5 text-sm font-medium text-white outline-none focus:border-brand-accent transition-colors"
+                            autoFocus
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && tempUsername.trim()) {
+                                setUsername(tempUsername.trim());
+                                localStorage.setItem('clueai_username', tempUsername.trim());
+                                setShowUsernamePrompt(false);
+                                setStealthWarningToast(null);
+                                if ((window as any).stealthToastTimeout) clearTimeout((window as any).stealthToastTimeout);
+                              }
+                            }}
+                          />
+                        </div>
+                        <div className="flex justify-end mt-4">
+                          <button
+                            disabled={!tempUsername.trim()}
+                            onClick={() => {
+                              setUsername(tempUsername.trim());
+                              localStorage.setItem('clueai_username', tempUsername.trim());
+                              setShowUsernamePrompt(false);
+                              setStealthWarningToast(null);
+                              if ((window as any).stealthToastTimeout) clearTimeout((window as any).stealthToastTimeout);
+                            }}
+                            className="px-6 py-2 bg-brand-accent hover:bg-brand-accentSec disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-bold text-sm transition-all shadow-sm"
+                          >
+                            Save Name
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Previous Questions Modal with Framer Motion */}
+                <AnimatePresence>
+                  {showPreviousQuestions && (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="fixed inset-0 z-[400] bg-black/60 backdrop-blur-xl flex items-center justify-center p-4 md:p-8 overflow-hidden pointer-events-auto"
+                    >
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.95, y: 12, filter: 'blur(6px)' }}
+                        animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+                        exit={{ opacity: 0, scale: 0.96, y: 10, filter: 'blur(6px)' }}
+                        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                        className="w-full max-w-4xl max-h-[90vh] h-full bg-[#0a0b12]/95 backdrop-blur-xl border border-cyan-500/30 rounded-2xl shadow-[0_25px_60px_rgba(0,0,0,0.95),0_0_35px_rgba(6,182,212,0.15)] flex flex-col overflow-hidden"
+                      >
+                        <div className="px-8 py-5 border-b border-white/5 flex justify-between items-center bg-white/5">
+                          <h2 className="font-black text-xl text-white tracking-tight flex items-center gap-2">
+                            <FileText size={20} className="text-white/60" />
+                            Previous Questions (Active Session)
+                          </h2>
+                          <button onClick={() => setShowPreviousQuestions(false)} className="text-white/50 hover:text-white p-2 bg-white/5 hover:bg-rose-500 rounded-xl transition-colors shadow-sm">
+                            <X size={20} />
+                          </button>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto p-8 space-y-8 custom-scrollbar bg-black/[0.02]">
+                          {currentSessionHistory.length === 0 ? (
+                            <div className="text-center text-white/30 font-medium italic mt-10">No questions asked in this session yet.</div>
+                          ) : currentSessionHistory.map((item, idx) => (
+                            <div key={idx} className="bg-white/5 border border-white/5 rounded-[1.5rem] p-6 space-y-6 shadow-sm">
+                              <div>
+                                <div className="flex justify-between items-center mb-3">
+                                  <h3 className="text-[11px] font-black text-cyan-400 uppercase tracking-wider flex items-center gap-1.5"><Mic size={14} /> Transcript {idx + 1}</h3>
+                                  <CopyButton text={item.question} className="text-white/40 hover:text-white transition-colors" tooltip="Copy Transcript" />
+                                </div>
+
+                                {item.images && item.images.length > 0 && (
+                                  <div className="flex gap-2 overflow-x-auto custom-scrollbar mb-4 pb-2">
+                                    {item.images.map((img, i) => (
+                                      <img key={i} src={img} alt="Snapshot" className="h-[80px] aspect-video object-cover rounded-lg border border-white/10" />
+                                    ))}
+                                  </div>
+                                )}
+
+                                <textarea
+                                  value={item.question}
+                                  onChange={(e) => {
+                                    const updated = [...currentSessionHistory];
+                                    updated[idx].question = e.target.value;
+                                    setCurrentSessionHistory(updated);
+                                  }}
+                                  className="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white/90 text-sm font-medium focus:border-cyan-500/50 outline-none transition-colors min-h-[100px] resize-y"
+                                />
+
+                                {/* Quick Add per Transcript */}
+                                <div className="mt-3 flex items-center gap-2 overflow-x-auto custom-scrollbar pb-2">
+                                  <span className="text-[10px] font-black text-white/40 uppercase tracking-wider whitespace-nowrap shrink-0">Quick Add:</span>
+                                  {['Explain this clearly', 'What are the main types?', 'Give an example', 'Optimize this code', 'Find the bug'].map((tag, tagIdx) => (
+                                    <button
+                                      key={tagIdx}
+                                      onClick={() => {
+                                        const updated = [...currentSessionHistory];
+                                        updated[idx].question += (updated[idx].question ? '\n' : '') + tag;
+                                        setCurrentSessionHistory(updated);
+                                      }}
+                                      className="px-3 py-1.5 bg-white/5 hover:bg-white/10 border border-white/5 text-white/70 hover:text-white text-[11px] font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1"
+                                    >
+                                      <Plus size={12} className="opacity-50" /> {tag}
+                                    </button>
+                                  ))}
+                                </div>
+
+                                <div className="mt-4 flex justify-between items-center border-t border-white/5 pt-4">
+                                  <button
+                                    onClick={() => setExpandedAnswers(prev => ({ ...prev, [idx]: !prev[idx] }))}
+                                    className="px-4 py-2 bg-white/5 hover:bg-white/10 text-white rounded-lg font-bold text-xs transition-all flex items-center gap-2"
+                                  >
+                                    {expandedAnswers[idx] ? <EyeOff size={14} /> : <Eye size={14} />}
+                                    {expandedAnswers[idx] ? "Hide AI Answer" : "View AI Answer"}
+                                  </button>
+
+                                  <button
+                                    onClick={() => {
+                                      setTranscript(item.question);
+                                      setFinalizedText(item.question);
+                                      setInterimText('');
+                                      finalizedTranscriptRef.current = item.question;
+                                      interimTranscriptRef.current = '';
+                                      let snaps: string[] = [];
+                                      if (item.images && item.images.length > 0) {
+                                        snaps = item.images;
+                                        setCurrentSnapshots(snaps);
+                                      }
+                                      setShowPreviousQuestions(false);
+                                      if (!isGenerating) {
+                                        manualTriggerAIRef.current(snaps, item.question);
+                                      }
+                                    }}
+                                    className="px-4 py-2 bg-brand-accent hover:bg-cyan-400 text-white rounded-lg font-bold text-xs shadow-[0_0_15px_rgba(6,182,212,0.3)] transition-all flex items-center gap-2"
+                                  >
+                                    <RefreshCw size={14} /> Generate Answer
+                                  </button>
+                                </div>
+                              </div>
+
+                              {expandedAnswers[idx] && (
+                                <div className="pt-6 border-t border-white/5 animate-in slide-in-from-top-2 fade-in duration-200">
+                                  <div className="flex justify-between items-center mb-4">
+                                    <h3 className="text-[11px] font-black text-fuchsia-400 uppercase tracking-wider flex items-center gap-1.5"><Cpu size={14} /> AI Answer</h3>
+                                    <CopyButton text={item.answer.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').replace(/(?:\r?\n){3,}/g, '\n\n').trim()} className="text-white/40 hover:text-white transition-colors" tooltip="Copy Answer" />
+                                  </div>
+                                  <div className="text-white/90 font-bold text-sm leading-relaxed">
+                                    <ReactMarkdown components={markdownComponents}>
+                                      {item.answer.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').replace(/(?:\r?\n){3,}/g, '\n\n').trim()}
+                                    </ReactMarkdown>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </motion.div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        {/* Full-Screen Dual-Progress-Bar Update Installation Screen */}
+        <AnimatePresence>
+          {isInstallingUpdate && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[99999] bg-[#030712] flex flex-col items-center justify-center p-6 select-none text-white overflow-hidden pointer-events-auto"
+            >
+              {/* Cosmic radial glow */}
+              <div className="absolute w-[640px] h-[640px] rounded-full bg-cyan-500/10 blur-[150px] pointer-events-none" />
+              <div className="absolute w-[400px] h-[400px] rounded-full bg-blue-600/10 blur-[120px] pointer-events-none" />
+
+              <div className="relative z-10 flex flex-col items-center max-w-lg w-full text-center">
+                {/* Glowing Clue AI emblem with dual orbit rings */}
+                <div className="relative mb-6">
+                  <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-cyan-500/25 via-blue-500/35 to-indigo-500/25 border border-cyan-400/60 flex items-center justify-center shadow-[0_0_50px_rgba(6,182,212,0.45)]">
+                    <Sparkles size={38} className="text-cyan-300 animate-spin" style={{ animationDuration: '8s' }} />
+                  </div>
+                  <div className="absolute -inset-2.5 rounded-full border border-cyan-400/30 animate-ping" style={{ animationDuration: '3.5s' }} />
+                  <div className="absolute -inset-4 rounded-full border border-dashed border-indigo-400/30 animate-spin" style={{ animationDuration: '14s' }} />
+                </div>
+
+                <h2 className="text-2xl font-black text-white tracking-tight mb-1">
+                  Clue AI Intelligence Update
+                </h2>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/50 border border-cyan-500/30 text-cyan-300 font-mono text-xs font-semibold mb-6">
+                  <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+                  Target Release: Version {updateInfo.version || '6.1.0'}
+                </div>
+
+                <div className="w-full space-y-4">
+                  {/* UPPER PROGRESS BAR: Installation & System Preparation */}
+                  <div className={`w-full p-4 rounded-2xl border transition-all duration-300 text-left ${
+                    updatePhase === 'prep' || updatePhase === 'install'
+                      ? 'bg-slate-900/90 border-cyan-400/70 shadow-[0_0_30px_rgba(6,182,212,0.25)] ring-1 ring-cyan-400/50'
+                      : 'bg-slate-950/50 border-white/10 opacity-70'
+                  }`}>
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className={`w-2 h-2 rounded-full ${
+                          updatePhase === 'prep' || updatePhase === 'install'
+                            ? 'bg-cyan-400 animate-ping'
+                            : installProgress === 100
+                            ? 'bg-emerald-400'
+                            : 'bg-white/30'
+                        }`} />
+                        <span className="text-xs font-bold text-white tracking-wide uppercase">
+                          1. Installation &amp; System Binaries
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {updatePhase === 'prep' && (
+                          <span className="text-[10px] uppercase font-bold text-cyan-300 bg-cyan-950 px-2 py-0.5 rounded-full border border-cyan-500/40">
+                            Initializing
+                          </span>
+                        )}
+                        {updatePhase === 'install' && (
+                          <span className="text-[10px] uppercase font-bold text-emerald-300 bg-emerald-950 px-2 py-0.5 rounded-full border border-emerald-500/40 animate-pulse">
+                            Installing
+                          </span>
+                        )}
+                        {updatePhase === 'download' && (
+                          <span className="text-[10px] uppercase font-bold text-slate-400 bg-slate-900 px-2 py-0.5 rounded-full border border-white/10">
+                            Awaiting Download
+                          </span>
+                        )}
+                        <span className="text-xs font-mono font-black text-cyan-300">
+                          {installProgress}%
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="w-full bg-black/90 rounded-full border border-white/10 p-0.5 mb-2 shadow-[inset_0_2px_8px_rgba(0,0,0,0.8)]">
+                      <div
+                        className="h-2.5 bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 rounded-full transition-all duration-150 shadow-[0_0_16px_rgba(6,182,212,0.9)] relative"
+                        style={{ width: `${Math.max(installProgress, 2)}%` }}
+                      >
+                        {(updatePhase === 'prep' || updatePhase === 'install') && (
+                          <div className="absolute right-0 top-0 bottom-0 w-2 bg-white rounded-full shadow-[0_0_8px_white]" />
+                        )}
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] font-mono text-cyan-200/80 truncate">
+                      {installStageText}
+                    </p>
+                  </div>
+
+                  {/* LOWER PROGRESS BAR: Live Package Download */}
+                  <div className={`w-full p-4 rounded-2xl border transition-all duration-300 text-left ${
+                    updatePhase === 'download'
+                      ? 'bg-slate-900/90 border-blue-400/70 shadow-[0_0_30px_rgba(59,130,246,0.25)] ring-1 ring-blue-400/50'
+                      : 'bg-slate-950/50 border-white/10 opacity-70'
+                  }`}>
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className={`w-2 h-2 rounded-full ${
+                          updatePhase === 'download'
+                            ? 'bg-blue-400 animate-ping'
+                            : downloadProgress.percent === 100
+                            ? 'bg-emerald-400'
+                            : 'bg-white/30'
+                        }`} />
+                        <span className="text-xs font-bold text-white tracking-wide uppercase">
+                          2. Live Release Package Download
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {updatePhase === 'download' ? (
+                          <span className="text-[10px] uppercase font-bold text-blue-300 bg-blue-950 px-2 py-0.5 rounded-full border border-blue-500/40 animate-pulse">
+                            Active Stream
+                          </span>
+                        ) : downloadProgress.percent === 100 ? (
+                          <span className="text-[10px] uppercase font-bold text-emerald-300 bg-emerald-950 px-2 py-0.5 rounded-full border border-emerald-500/40">
+                            Verified
+                          </span>
+                        ) : (
+                          <span className="text-[10px] uppercase font-bold text-slate-400 bg-slate-900 px-2 py-0.5 rounded-full border border-white/10">
+                            Standby
+                          </span>
+                        )}
+                        <span className="text-xs font-mono font-black text-blue-300">
+                          {downloadProgress.percent}%
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="w-full bg-black/90 rounded-full border border-white/10 p-0.5 mb-2 shadow-[inset_0_2px_8px_rgba(0,0,0,0.8)]">
+                      <div
+                        className="h-2.5 bg-gradient-to-r from-sky-400 via-cyan-400 to-blue-500 rounded-full transition-all duration-150 shadow-[0_0_16px_rgba(56,189,248,0.9)] relative"
+                        style={{ width: `${Math.max(downloadProgress.percent, 2)}%` }}
+                      >
+                        {updatePhase === 'download' && (
+                          <div className="absolute right-0 top-0 bottom-0 w-2 bg-white rounded-full shadow-[0_0_8px_white]" />
+                        )}
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] font-mono text-blue-200/80 truncate">
+                      {downloadStageText}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-7 text-[11px] text-white/50 flex items-center justify-center gap-2 font-mono">
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping" />
+                  Please do not close Clue AI. Relaunching automatically upon completion.
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {modelChangeMsg && (
+          <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[9999] pointer-events-none">
+            <span className="text-emerald-400 text-sm font-bold animate-in zoom-in slide-in-from-bottom-5 duration-150 flex items-center gap-2 bg-black/90 px-4 py-2 rounded-xl border border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.3)] backdrop-blur-xl">
+              <CheckCircle2 size={16} /> {modelChangeMsg}
+            </span>
+          </div>
+        )}
+
+      </div>
+    </MotionConfig>
+  );
+}
+
+export default App;
+
+
